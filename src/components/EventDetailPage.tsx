@@ -1,3 +1,4 @@
+import { eventAppLink } from '../utils/eventAppLink';
 import EventCountdown from './EventCountdown';
 import EventPulsePanel from './EventPulsePanel';
 import EventAgendaPanel from './EventAgendaPanel';
@@ -406,6 +407,11 @@ const EventDetailPage = () => {
         >
           ← Back to events
         </button>
+        {id && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && (
+          <a className="event-detail-back-btn" href={eventAppLink(id, window.location.href, navigator.userAgent)}>
+            Open in app
+          </a>
+        )}
 
         {manualCheckoutBanner && (
           <div className="event-detail-manual-success" role="status">
