@@ -1,3 +1,4 @@
+import {usePaymentFee} from '../hooks/usePaymentFee';
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { apiUrl } from "../api/config";
@@ -71,6 +72,9 @@ const CheckoutPage = () => {
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [showCancelOptions, setShowCancelOptions] = useState(false);
+  const [transferReference,setTransferReference]=useState('');
+  const [canonicalOrder,setCanonicalOrder]=useState<{id:string;orderAccessToken:string;totalAmount:number}|null>(null);
+  const [paymentPercent, setPaymentPercent] = useState(100);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [couponCode, setCouponCode] = useState("");
@@ -83,6 +87,8 @@ const CheckoutPage = () => {
   const [manualPayment, setManualPayment] = useState<ManualPaymentDetails | null>(null);
   const [manualPaymentError, setManualPaymentError] = useState("");
   const discountedTotal = toSafeNumber(couponPreview?.finalAmount, totalPrice);
+
+  const {quote:feeQuote,error:feeError,retry:retryFee}=usePaymentFee(Math.ceil(discountedTotal*paymentPercent));
 
   // Pre-fill email and name from logged-in user when available.
   useEffect(() => {
@@ -165,7 +171,9 @@ const CheckoutPage = () => {
       address: (address || "").trim(),
       couponCode: couponPreview?.coupon?.code || undefined,
       paymentMethod,
-      promoterShareCode: sessionStorage.getItem("gatewav.promoterCode") || undefined,
+      paymentPlan: paymentPercent < 100 ? "installments" : "full",
+      attributionToken: sessionStorage.getItem('gatewav.attributionToken') || undefined,
+      checkoutChannel: 'web',
     };
   };
 
@@ -219,30 +227,32 @@ const CheckoutPage = () => {
     headers: Record<string, string>,
     trimmedEmail: string
   ) => {
-    const createRes = await fetch(apiUrl("/api/orders"), {
+    const createRes = canonicalOrder ? null : await fetch(apiUrl("/api/orders"), {
       method: "POST",
       headers,
       body: JSON.stringify(orderPayload),
     });
-    const createData = await createRes.json().catch(() => ({} as { error?: string; id?: string; totalAmount?: number }));
-    if (!createRes.ok) {
+    const createData = canonicalOrder || await createRes!.json().catch(() => ({}));
+    if (createRes && !createRes.ok) {
       throw new Error(createData.error || "Failed to create order");
     }
 
+    setCanonicalOrder(createData);
     const orderId = String(createData.id || "");
     const payableAmount = Number(createData.totalAmount ?? discountedTotal);
     if (!orderId) {
       throw new Error("Order was created but no id was returned");
     }
-    if (!Number.isFinite(payableAmount) || payableAmount < 1) {
-      throw new Error("Amount must be at least ₦1");
+    if (!Number.isFinite(payableAmount) || payableAmount <= 0) {
+      throw new Error("A positive payment amount is required");
     }
 
-    const callbackUrl = buildPaymentCallbackUrl(orderId, payableAmount, trimmedEmail);
+    if (createData.orderAccessToken) localStorage.setItem(`gatewav.order.${orderId}`, createData.orderAccessToken);
+    const callbackUrl = paymentPercent < 100 ? `${window.location.origin}${window.location.pathname}#/payment-plans` : buildPaymentCallbackUrl(orderId, (feeQuote?.chargeMinor??Math.round(payableAmount*100))/100, trimmedEmail);
     const initRes = await fetch(apiUrl("/api/orders/initialize-payment"), {
       method: "POST",
       headers,
-      body: JSON.stringify({ orderId, callbackUrl }),
+      body: JSON.stringify({ orderId, callbackUrl, percent: paymentPercent, expectedChargeMinor:feeQuote?.chargeMinor, orderAccessToken: createData.orderAccessToken }),
     });
     const initData = await initRes.json().catch(() => ({} as {
       error?: string;
@@ -263,6 +273,7 @@ const CheckoutPage = () => {
   };
 
   const applyCoupon = async () => {
+    if(canonicalOrder){setCouponError("This order is already reserved. Start a new checkout to change its details.");return;}
     setCouponError("");
     const normalizedCode = couponCode.trim().toUpperCase();
     if (!normalizedCode) {
@@ -277,7 +288,7 @@ const CheckoutPage = () => {
     try {
       const res = await fetch(apiUrl("/api/orders/coupon-preview"), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({
           eventId: state.eventId,
           code: normalizedCode,
@@ -357,8 +368,8 @@ const CheckoutPage = () => {
 
       // Paid: try Paystack first; fall back to manual bank transfer if initialization fails.
       if (!isFreeOrder) {
-        if (discountedTotal < 1) {
-          throw new Error("Amount must be at least ₦1. Please select at least one ticket.");
+        if (discountedTotal <= 0) {
+          throw new Error("A positive payment amount is required. Please select at least one ticket.");
         }
         savePendingCheckout(trimmedName, trimmedEmail);
         const paystackOrderPayload = buildOrderPayload(trimmedName, trimmedEmail, "paystack");
@@ -367,6 +378,7 @@ const CheckoutPage = () => {
           return;
         } catch (paystackErr) {
           console.error(paystackErr);
+          if (paymentPercent < 100) {setError(paystackErr instanceof Error ? paystackErr.message : 'Could not start installment payment');setLoading(false);return;}
           openManualPayment(
             paystackErr instanceof Error
               ? `${paystackErr.message} You can complete payment via bank transfer below.`
@@ -457,13 +469,14 @@ const CheckoutPage = () => {
       };
       if (token) headers["Authorization"] = `Bearer ${token}`;
 
-      const createRes = await fetch(apiUrl("/api/orders"), {
+      if(transferReference.trim().length<4)throw new Error("Enter your bank transfer reference");
+      const createRes = canonicalOrder ? null : await fetch(apiUrl("/api/orders"), {
         method: "POST",
         headers,
         body: JSON.stringify(orderPayload),
       });
-      const createData = await createRes.json().catch(() => ({} as { error?: string }));
-      if (!createRes.ok) {
+      const createData = canonicalOrder || await createRes!.json().catch(() => ({}));
+      if (createRes && !createRes.ok) {
         throw new Error(createData.error || "Failed to submit your ticket request");
       }
       const orderId = String((createData as { id?: string }).id || "");
@@ -471,6 +484,10 @@ const CheckoutPage = () => {
         throw new Error("Order was created but no id was returned. Please contact support.");
       }
 
+      setCanonicalOrder(createData);
+      if(createData.orderAccessToken)localStorage.setItem(`gatewav.order.${orderId}`,createData.orderAccessToken);
+      const evidence=await fetch(apiUrl(`/api/orders/${orderId}/manual-evidence`),{method:'POST',headers,body:JSON.stringify({orderAccessToken:createData.orderAccessToken,transferReference,amount:createData.totalAmount,paymentDate:new Date().toISOString(),payerName:trimmedName})});
+      const evidenceData=await evidence.json();if(!evidence.ok)throw new Error(evidenceData.error||'Could not submit transfer evidence');
       let notifyWarning = "";
       try {
         const notifyRes = await fetch(apiUrl("/api/orders/manual-payment-notify"), {
@@ -555,7 +572,16 @@ const CheckoutPage = () => {
       </header>
 
       <main className="checkout-main">
-        <form className="checkout-form" onSubmit={handlePay}>
+        {!isFreeOrder && <fieldset style={{padding:20,borderRadius:16,marginBottom:20,border:'1px solid #52776b'}}>
+ <legend>Pay small small</legend>
+ <p>Choose your initial payment. Pay the balance before the event starts. Tickets are issued only after full payment. Missed deadlines go to a reviewed refund/support process.</p>
+ <label htmlFor="payment-percent">Pay now </label>
+ <select id="payment-percent" value={paymentPercent} disabled={loading || canonicalOrder !== null} onChange={e=>setPaymentPercent(Number(e.target.value))} style={{padding:12,fontSize:16}}>
+ {[10,30,50,70,100].map(p=><option key={p} value={p}>{p===100?'Full payment':`${p}%`}</option>)}
+ </select><p>Amount now: NGN {(Math.ceil(discountedTotal*paymentPercent)/100).toLocaleString('en-NG')}</p>
+ <a href="#/payment-plans">View existing payment plans</a>
+ </fieldset>}
+ <form className="checkout-form" onSubmit={handlePay}>
           <h2 className="checkout-section-label">Attendee Info</h2>
 
           {error && <div className="checkout-error-msg">{error}</div>}
@@ -567,7 +593,7 @@ const CheckoutPage = () => {
                 id="checkout-fullname"
                 className="checkout-input"
                 placeholder="Full Name"
-                value={fullName}
+                readOnly={canonicalOrder !== null} value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
                 autoComplete="name"
@@ -581,7 +607,7 @@ const CheckoutPage = () => {
                   id="checkout-email"
                   className="checkout-input"
                   placeholder="Email"
-                  value={email}
+                  readOnly={canonicalOrder !== null} value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   autoComplete="email"
@@ -593,7 +619,7 @@ const CheckoutPage = () => {
                   id="checkout-phone"
                   className="checkout-input"
                   placeholder="Phone Number"
-                  value={phone}
+                  readOnly={canonicalOrder !== null} value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   autoComplete="tel"
                 />
@@ -606,7 +632,7 @@ const CheckoutPage = () => {
                 id="checkout-address"
                 className="checkout-input"
                 placeholder="Address"
-                value={address}
+                readOnly={canonicalOrder !== null} value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 autoComplete="street-address"
               />
@@ -614,10 +640,11 @@ const CheckoutPage = () => {
           </div>
 
           <div className="checkout-actions">
+            {!isFreeOrder&&<div aria-live="polite"><p>Ticket payment now: ₦{(Math.ceil(discountedTotal*paymentPercent)/100).toLocaleString('en-NG',{minimumFractionDigits:2})}</p><p>Paystack processing fee: {feeQuote?`₦${(feeQuote.feeMinor/100).toLocaleString('en-NG',{minimumFractionDigits:2})}`:'Calculating…'}</p><p>Processing fees apply to each Paystack payment, separately from your ticket balance. Direct bank transfer does not include a Paystack fee.</p>{feeError&&<p role="alert">{feeError} <button type="button" onClick={retryFee}>Retry fee calculation</button></p>}</div>}
             <button
               type="submit"
               className="checkout-pay-btn"
-              disabled={loading}
+              disabled={loading || (!isFreeOrder && !feeQuote)}
             >
               {isFreeOrder ? (
                 <>
@@ -653,7 +680,7 @@ const CheckoutPage = () => {
                   </svg>
                   {loading
                     ? "Processing..."
-                    : `Pay ₦${toSafeNumber(discountedTotal).toLocaleString()}`}
+                    : feeQuote ? `Pay ₦${(feeQuote.chargeMinor/100).toLocaleString('en-NG',{minimumFractionDigits:2})}` : 'Calculating total…'}
                 </>
               )}
             </button>
@@ -685,7 +712,7 @@ const CheckoutPage = () => {
                   type="text"
                   className="checkout-input"
                   placeholder="Enter coupon code"
-                  value={couponCode}
+                  readOnly={canonicalOrder !== null} value={couponCode}
                   onChange={(e) => setCouponCode(e.target.value)}
                 />
                 <button
@@ -726,7 +753,7 @@ const CheckoutPage = () => {
             )}
 
             <div className="checkout-summary-row checkout-summary-row-total">
-              <span>Total to pay</span>
+              <span>Ticket total (before processing fee)</span>
               <span>₦{toSafeNumber(discountedTotal).toLocaleString()}</span>
             </div>
           </div>
@@ -824,6 +851,7 @@ const CheckoutPage = () => {
                   </div>
                   {copiedDetailKey === "bank" && <span className="checkout-manual-copied-badge">Detail copied</span>}
                 </div>
+                <label>Bank transfer reference<input value={transferReference} onChange={e=>setTransferReference(e.target.value)} maxLength={120} placeholder="Reference from your bank transfer" style={{display:'block',width:'100%',padding:12,fontSize:16}}/></label>
                 <p className="checkout-cancel-text checkout-manual-paid-hint">
                   After you send the transfer, tap <strong>Paid</strong> below so we can register your purchase for the team to review. Include your email in the transfer narration if your bank allows it.
                 </p>

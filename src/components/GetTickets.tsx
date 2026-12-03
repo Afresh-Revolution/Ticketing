@@ -3,9 +3,9 @@ import { useState, useEffect, useCallback } from 'react';
 import { Share2, Check } from 'lucide-react';
 import { fetchPublicEvents } from '../api/events';
 import { apiUrl } from '../api/config';
-import { getEventShareUrl, shareEvent } from '../utils/shareEvent';
+import { getEventCountdownGraphicUrl, getEventShareUrl, shareEvent } from '../utils/shareEvent';
 import { formatEventDateTag, isEventPast } from '../utils/eventDates';
-import { primaryEventImage, resolveEventImages } from '../utils/eventImages';
+import { resolveEventImages } from '../utils/eventImages';
 import { isReservationEvent } from '../utils/eventTickets';
 import { EventCardImageCarousel } from './EventCardImageCarousel';
 import { GetTicketsSkeleton } from './Skeleton';
@@ -84,13 +84,13 @@ const GetTickets = () => {
   const [loading, setLoading] = useState(true);
   const [shareCopiedId, setShareCopiedId] = useState<string | null>(null);
 
-  const handleShareEvent = useCallback(async (e: React.MouseEvent, eventId: string, title: string, imageUrl: string) => {
+  const handleShareEvent = useCallback(async (e: React.MouseEvent, eventId: string, title: string) => {
     e.preventDefault();
     e.stopPropagation();
     await shareEvent({
       title,
       url: getEventShareUrl(eventId),
-      imageUrl,
+      imageUrl: getEventCountdownGraphicUrl(eventId),
       onCopySuccess: () => {
         setShareCopiedId(eventId);
         setTimeout(() => setShareCopiedId(null), 2000);
@@ -233,7 +233,7 @@ const GetTickets = () => {
                     <button
                       type="button"
                       className="gt-share-btn"
-                      onClick={(e) => handleShareEvent(e, event.id, event.title, primaryEventImage(event.images, event.imageUrl))}
+                      onClick={(e) => handleShareEvent(e, event.id, event.title)}
                       title="Share event"
                       aria-label={shareCopiedId === event.id ? 'Link copied' : 'Share event'}
                     >

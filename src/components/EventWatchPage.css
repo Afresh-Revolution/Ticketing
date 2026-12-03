@@ -67,6 +67,23 @@
   border: 0;
 }
 
+.event-watch-card--skeleton {
+  display: grid;
+  gap: 1rem;
+}
+
+.event-watch-player--skeleton .skeleton {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+
+.event-watch-skeleton-details {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.25rem 0.25rem 0.5rem;
+}
+
 .event-watch-status,
 .event-watch-hint {
   color: rgba(255, 255, 255, 0.72);

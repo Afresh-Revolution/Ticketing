@@ -3,10 +3,22 @@
 .gw-kicker { color: #D7A45B; letter-spacing: .08em; text-transform: uppercase; font-size: 12px; font-weight: 700; }
 .gw-title { font-size: clamp(32px, 5vw, 56px); line-height: 1.05; margin: 8px 0; }
 .gw-copy { color: #B7C7C2; max-width: 62ch; line-height: 1.6; }
-.gw-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+.gw-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 20px 0 16px; }
 .gw-chip, .gw-card, .gw-btn { border: 0; border-radius: 999px; }
-.gw-chip { background: #243E39; color: #F7F8F5; padding: 8px 14px; text-decoration: none; }
+.gw-chip { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; background: #243E39; color: #F7F8F5; padding: 8px 16px; text-decoration: none; font-size: 14px; font-weight: 600; transition: background .2s ease, color .2s ease, transform .2s ease; }
+.gw-chip:hover { background: #2e4b45; color: #F7F8F5; transform: translateY(-1px); }
 .gw-chip.on { background: #EAF4F0; color: #12584B; }
+.gw-chip:focus-visible, .gw-help summary:focus-visible { outline: 2px solid #9ED9C8; outline-offset: 3px; }
+.gw-form.gw-city-search { max-width: 520px; margin: 18px 0 26px; }
+.gw-form.gw-city-search input { width: 100%; min-height: 48px; padding: 12px 16px; background: #1A2E2B; border: 1px solid rgba(247,248,245,.12); border-radius: 14px; color: #F7F8F5; font: inherit; }
+.gw-form.gw-city-search input:focus { outline: none; border-color: #9ED9C8; box-shadow: 0 0 0 3px rgba(158,217,200,.12); }
+.gw-experience-heading { display: flex; align-items: center; gap: 12px; position: relative; }
+.gw-help { position: relative; flex: 0 0 auto; }
+.gw-help summary { display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 1px solid rgba(247,248,245,.22); border-radius: 50%; background: #243E39; color: #EAF4F0; cursor: pointer; font-weight: 700; list-style: none; }
+.gw-help summary::-webkit-details-marker { display: none; }
+.gw-help-popover { position: absolute; z-index: 20; top: calc(100% + 10px); left: 50%; width: min(320px, calc(100vw - 40px)); padding: 16px; transform: translateX(-50%); border: 1px solid rgba(247,248,245,.14); border-radius: 16px; background: #1C3330; box-shadow: 0 18px 48px rgba(0,0,0,.4); color: #F7F8F5; }
+.gw-help-popover strong { font-size: 14px; }
+.gw-help-popover p { margin: 8px 0 0; color: #B7C7C2; font-size: 14px; line-height: 1.55; }
 .gw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin-top: 20px; }
 .gw-card { display: block; background: #1E3632; border-radius: 18px; overflow: hidden; color: inherit; text-decoration: none; border: 1px solid rgba(247,248,245,.08); }
 .gw-card img { width: 100%; height: 150px; object-fit: cover; background: #12584B; }
@@ -20,4 +32,75 @@
 .gw-form { display: grid; gap: 10px; max-width: 520px; }
 .gw-form input, .gw-form textarea, .gw-form select { background: #1A2E2B; color: #F7F8F5; border: 1px solid rgba(247,248,245,.12); border-radius: 12px; padding: 12px; }
 .gw-note { background: #12584B; border-radius: 18px; padding: 18px; margin: 18px 0; }
+.gw-passport, .gw-passport-skeleton { max-width: 760px; margin: 0 auto; }
+.gw-passport { display: grid; gap: 20px; }
+.gw-passport-header { padding: 24px; border: 1px solid rgba(247,248,245,.1); border-radius: 22px; background: radial-gradient(ellipse 75% 100% at 0% 0%, rgba(18,88,75,.38), transparent 70%), #1C3330; }
+.gw-passport-header .gw-title { margin: 5px 0 12px; }
+.gw-passport-header .gw-copy { margin: 0; max-width: 64ch; }
+.gw-passport-privacy { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 72px; padding: 16px 20px; border: 1px solid rgba(247,248,245,.1); border-radius: 18px; background: #1E3632; cursor: pointer; }
+.gw-passport-privacy span { display: grid; gap: 4px; }
+.gw-passport-privacy strong { color: #F7F8F5; font-size: 15px; }
+.gw-passport-privacy small { color: #B7C7C2; font-size: 12px; line-height: 1.5; }
+.gw-passport-privacy input { width: 20px; height: 20px; flex: 0 0 auto; accent-color: #9ED9C8; }
+.gw-passport-section { display: grid; gap: 12px; }
+.gw-passport-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gw-passport-section-heading .gw-kicker { margin: 0 0 3px; }
+.gw-passport-section-heading h2 { margin: 0; color: #F7F8F5; font-family: var(--wc-font-display); font-size: 23px; }
+.gw-passport-count { display: inline-flex; min-width: 36px; height: 36px; align-items: center; justify-content: center; padding: 0 10px; border-radius: 999px; background: rgba(18,88,75,.4); color: #9ED9C8; font-weight: 700; }
+.gw-passport-list { display: grid; gap: 10px; }
+.gw-passport-stamp, .gw-passport-benefit { padding: 17px 18px; border: 1px solid rgba(247,248,245,.1); border-radius: 17px; background: #1E3632; }
+.gw-passport-stamp { display: flex; align-items: center; gap: 13px; }
+.gw-passport-stamp > span:last-child { display: grid; gap: 4px; }
+.gw-passport-stamp strong, .gw-passport-benefit h3 { margin: 0; color: #F7F8F5; font-size: 15px; }
+.gw-passport-stamp small { color: #B7C7C2; font-size: 12px; }
+.gw-passport-stamp-icon { display: inline-flex; width: 40px; height: 40px; flex: 0 0 auto; align-items: center; justify-content: center; border-radius: 13px; background: rgba(18,88,75,.4); color: #9ED9C8; font-size: 18px; font-weight: 700; }
+.gw-passport-benefit h3 { font-size: 16px; }
+.gw-passport-benefit p { margin: 8px 0 0; color: #B7C7C2; font-size: 14px; line-height: 1.55; }
+.gw-passport-benefit .gw-meta { font-size: 12px; }
+.gw-passport-benefit .gw-btn { margin-top: 12px; }
+.gw-passport-empty { margin: 0; padding: 18px; border: 1px dashed rgba(247,248,245,.18); border-radius: 16px; color: #B7C7C2; font-size: 14px; }
+.gw-passport-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; border: 1px solid rgba(247,248,245,.1); border-radius: 18px; background: #1C3330; }
+.gw-passport-footer p { max-width: 42ch; margin: 0; color: #B7C7C2; font-size: 13px; line-height: 1.5; }
+.gw-passport-footer .gw-btn { flex: 0 0 auto; min-height: 44px; }
+.gw-passport-share { justify-self: start; }
+.gw-passport-message { margin: 0; color: #9ED9C8; }
+.gw-passport-message.error { color: #FB7185; }
+.gw-passport-skeleton { display: grid; gap: 20px; }
+.gw-passport-skeleton-copy { display: grid; gap: 10px; }
+.gw-passport-skeleton-card { display: grid; align-content: center; gap: 12px; min-height: 82px; padding: 17px 18px; border: 1px solid rgba(247,248,245,.1); border-radius: 17px; background: #1E3632; }
+.gw-passport-skeleton-benefit { min-height: 112px; }
+.gw-page-skeleton { display: grid; gap: 22px; max-width: 760px; margin: 0 auto; }
+.gw-page-skeleton-heading { display: grid; gap: 12px; padding: 22px; border: 1px solid rgba(247,248,245,.1); border-radius: 20px; background: #1C3330; }
+.gw-page-skeleton-copy { display: grid; gap: 9px; }
+.gw-page-skeleton-chips { display: flex; flex-wrap: wrap; gap: 9px; }
+.gw-page-skeleton-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 16px; }
+.gw-page-skeleton-event { overflow: hidden; border: 1px solid rgba(247,248,245,.1); border-radius: 18px; background: #1E3632; }
+.gw-page-skeleton-event > div { display: grid; gap: 10px; padding: 15px; }
+.gw-page-skeleton-section { display: grid; gap: 12px; padding: 18px; border: 1px solid rgba(247,248,245,.1); border-radius: 18px; background: #1E3632; }
+.gw-page-skeleton-row { display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 12px; border: 1px solid rgba(247,248,245,.08); border-radius: 14px; background: rgba(247,248,245,.025); }
+.gw-page-skeleton-row > div { display: grid; flex: 1; gap: 8px; }
+.gw-page-skeleton-actions { display: grid; gap: 12px; margin-top: 6px; }
+.gw-page-skeleton-invite-copy { display: grid; gap: 10px; }
+.gw-page-skeleton-messages { display: grid; gap: 16px; min-height: 280px; align-content: end; }
+.gw-discovery-form { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); gap: 16px; }
+.gw-discovery-form input:not([type="checkbox"]), .gw-discovery-form select { box-sizing: border-box; border: 1px solid rgba(247,248,245,.12); border-radius: 12px; background: #1A2E2B; color: #F7F8F5; font: inherit; }
+.gw-discovery-free { display: flex; align-items: center; gap: 8px; }
+.gw-discovery-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.gw-discovery-skeleton { display: grid; gap: 20px; }
+.gw-discovery-skeleton-intro { display: grid; gap: 12px; margin-bottom: 4px; }
+.gw-discovery-skeleton-filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,180px),1fr)); gap: 14px; padding: 18px; border: 1px solid rgba(247,248,245,.1); border-radius: 18px; background: #1E3632; }
+.gw-discovery-skeleton-grid, .gw-discovery-results-skeleton { display: grid; grid-template-columns: repeat(auto-fill,minmax(240px,1fr)); gap: 16px; }
+.gw-discovery-skeleton-grid .gw-card, .gw-discovery-results-skeleton .gw-card { overflow: hidden; border: 1px solid rgba(247,248,245,.1); border-radius: 18px; background: #1E3632; }
+.gw-discovery-skeleton-grid .gw-card > div, .gw-discovery-results-skeleton .gw-card > div { display: grid; gap: 10px; padding: 15px; }
+.gw-discovery-pagination { display: flex; gap: 12px; margin-top: 24px; }
+.gw-discovery-pagination button { min-height: 42px; padding: 9px 16px; border: 1px solid rgba(247,248,245,.14); border-radius: 12px; background: #1E3632; color: #F7F8F5; }
+.gw-discovery-pagination button:disabled { opacity: .45; }
+.sponsored-events-skeleton-list { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px; }
+.sponsored-events-skeleton-list article { display: grid; flex: 1 1 240px; min-height: 138px; align-content: start; gap: 12px; padding: 20px; border: 1px solid rgba(247,248,245,.12); border-radius: 16px; background: #1E3632; }
+.gw-page-skeleton-message-mine { justify-self: end; }
+@media (max-width: 720px) {
+  .gw-passport-header { padding: 20px; }
+  .gw-passport-footer { align-items: stretch; flex-direction: column; }
+  .gw-passport-footer .gw-btn { width: 100%; }
+}
 @media (max-width: 720px) { .gw-wrap { padding-top: 96px; } }

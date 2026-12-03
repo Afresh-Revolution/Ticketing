@@ -26,10 +26,6 @@ export interface AuthResponse {
   token: string;
 }
 
-// Super admin credentials
-const SUPER_ADMIN_EMAIL = 'ticketing@2026gmail.com';
-const SUPER_ADMIN_PASSWORD = 'Afresh@2026';
-
 export type SignInResult = AuthResponse | { requiresOtp: true; email: string };
 
 export async function signIn(
@@ -37,19 +33,6 @@ export async function signIn(
   password: string,
   otp?: string
 ): Promise<SignInResult> {
-  // Check if credentials match super admin
-  if (email === SUPER_ADMIN_EMAIL && password === SUPER_ADMIN_PASSWORD) {
-    return {
-      user: {
-        id: 0,
-        email: SUPER_ADMIN_EMAIL,
-        name: 'Super Admin',
-        role: 'superadmin'
-      },
-      token: 'superadmin-token-' + Date.now()
-    };
-  }
-
   const body: { email: string; password: string; otp?: string } = { email, password };
   if (otp) body.otp = otp;
 

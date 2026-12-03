@@ -188,7 +188,7 @@ const MyTicketsPage = () => {
 
   return (
     <div className="my-tickets-page">
-      <Navbar />
+      <Navbar /><div style={{textAlign:"center",paddingTop:24}}><Link to="/payment-plans">Pay small small · View balances and continue paying</Link></div>
       <main className="my-tickets-main">
         <div className="my-tickets-profile-card">
           <div className="my-tickets-avatar">{getInitials()}</div>

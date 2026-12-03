@@ -1,3 +1,10 @@
+import NotificationsPage from './components/NotificationsPage';
+import WaviPage from './components/WaviPage';
+import WhatsAppOperations from './admin/WhatsAppOperations'
+import DiscoverySearchPage from './components/DiscoverySearchPage'
+import GrowthOperationsPage from './admin/GrowthOperationsPage'
+import PaymentReviewPage from './admin/PaymentReviewPage'
+import PaymentPlansPage from './components/PaymentPlansPage'
 import { useEffect, useState } from 'react'
 import { HashRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
@@ -13,12 +20,14 @@ import PastEventsPage from './components/PastEventsPage'
 import MyTicketsPage from './components/MyTicketsPage'
 import TicketShareRedirect from './components/TicketShareRedirect'
 import EventDetailPage from './components/EventDetailPage'
+import MicrositePage from './components/MicrositePage'
 import CheckoutPage from './components/CheckoutPage'
 import MerchShopPage from './components/MerchShopPage'
 import MerchCheckoutPage from './components/MerchCheckoutPage'
 import AdminLogin from './admin/AdminLogin'
 import ProtectedAdminRoute from './admin/ProtectedAdminRoute'
 import AdminDashboard from './admin/AdminDashboard'
+import PlayManager from './admin/PlayManager';
 import AdminEvents from './admin/AdminEvents'
 import AdminCreateEvent from './admin/AdminCreateEvent'
 import AdminEditEvent from './admin/AdminEditEvent'
@@ -71,6 +80,7 @@ function AnimatedRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/events" element={<EventsPage />} />
+        <Route path="/discover" element={<DiscoverySearchPage />} />
         <Route path="/city/:slug" element={<CityPage />} />
         <Route path="/collections/:slug" element={<CollectionPage />} />
         <Route path="/experiences" element={<ExperiencesPage />} />
@@ -84,10 +94,14 @@ function AnimatedRoutes() {
         <Route path="/organizer/promoters" element={<OrganizerGrowthPage />} />
         <Route path="/events/past" element={<PastEventsPage />} />
         <Route path="/event/:id" element={<EventDetailPage />} />
+        <Route path="/microsite/:slug" element={<MicrositePage />} />
         <Route path="/event/:id/watch" element={<EventWatchPage />} />
         <Route path="/event/:id/merch" element={<MerchShopPage />} />
         <Route path="/event/:id/merch/checkout" element={<MerchCheckoutPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />
+        <Route path="/payment-plans" element={<PaymentPlansPage />} />
+        <Route path="/wavi" element={<WaviPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/my-tickets" element={<MyTicketsPage />} />
         <Route path="/ticket/:orderId" element={<TicketShareRedirect />} />
         <Route path="/payment-success" element={<PaymentSuccess />} />
@@ -99,10 +113,15 @@ function AnimatedRoutes() {
         <Route path="/admin" element={<ProtectedAdminRoute />}>
           <Route index element={<AdminDashboard />} />
           <Route path="events" element={<AdminEvents />} />
+          <Route path="events/:eventId/play" element={<PlayManager />} />
           <Route path="events/create" element={<AdminCreateEvent />} />
           <Route path="events/edit/:id" element={<AdminEditEvent />} />
           <Route path="online" element={<AdminOnline />} />
           <Route path="sales" element={<AdminSales />} />
+          <Route path="whatsapp" element={<WhatsAppOperations />} />
+          <Route path="payment-review" element={<PaymentReviewPage />} />
+          <Route path="campaigns" element={<GrowthOperationsPage />} />
+          <Route path="prospects" element={<GrowthOperationsPage crm />} />
           <Route path="coupons" element={<AdminCoupons />} />
           <Route path="withdraw" element={<AdminWithdraw />} />
           <Route path="admins" element={<AdminAdmins />} />

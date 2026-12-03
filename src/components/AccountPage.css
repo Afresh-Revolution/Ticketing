@@ -204,9 +204,168 @@
   background: rgba(251, 113, 133, 0.28);
 }
 
+.account-page {
+  background:
+    radial-gradient(ellipse 75% 45% at 0% 0%, rgba(18, 88, 75, 0.2), transparent 62%),
+    #162629;
+  color: #f7f8f5;
+}
+
+.account-page-main {
+  max-width: 760px;
+}
+
+.account-page-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.9rem 1rem;
+}
+
+.account-page-header h1 {
+  color: #f7f8f5;
+}
+
+.account-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.55rem;
+}
+
+.account-header-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 42px;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid rgba(247, 248, 245, 0.14);
+  border-radius: 12px;
+  background: #1e3632;
+  color: #f7f8f5;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.account-header-action svg {
+  color: #9ed9c8;
+}
+
+.account-header-action:hover {
+  background: #243e39;
+  border-color: rgba(158, 217, 200, 0.45);
+}
+
+.account-page-lede {
+  grid-column: 1 / -1;
+}
+
+.account-card {
+  padding: clamp(1.15rem, 4vw, 1.65rem);
+  border-color: rgba(247, 248, 245, 0.12);
+  background: #1c3330;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+}
+
+.account-profile {
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid rgba(247, 248, 245, 0.1);
+}
+
+.account-avatar {
+  background: #12584b;
+  box-shadow: 0 0 0 5px rgba(158, 217, 200, 0.08);
+}
+
+.account-name {
+  color: #f7f8f5;
+}
+
+.account-email {
+  color: #b7c7c2;
+}
+
+.account-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 0.65rem;
+}
+
+.account-chip-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 56px;
+  padding: 0.7rem 0.85rem;
+  border-color: rgba(247, 248, 245, 0.1);
+  border-radius: 14px;
+  background: #1e3632;
+  color: #f7f8f5;
+  text-align: left;
+  font-weight: 600;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.account-chip-btn svg {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  padding: 9px;
+  border-radius: 12px;
+  background: rgba(18, 88, 75, 0.35);
+  color: #9ed9c8;
+}
+
+.account-chip-btn:hover {
+  transform: translateY(-1px);
+  background: #243e39;
+  border-color: rgba(158, 217, 200, 0.35);
+}
+
+.account-danger {
+  border-color: rgba(251, 113, 133, 0.25);
+  background: rgba(30, 20, 28, 0.68);
+}
+
+.account-danger-copy {
+  color: #b7c7c2;
+}
+
+.account-field input {
+  background: #1a2e2b;
+  border-color: rgba(247, 248, 245, 0.14);
+}
+
+.account-field input:focus {
+  border-color: #9ed9c8;
+}
+
+.account-btn-cancel {
+  background: #eaf4f0;
+  border-color: #eaf4f0;
+  color: #12584b;
+}
+
+.account-page :is(button, a):focus-visible {
+  outline: 2px solid #9ed9c8;
+  outline-offset: 3px;
+}
+
 @media (max-width: 560px) {
   .account-page-main {
     padding-top: 6rem;
+  }
+
+  .account-page-header {
+    grid-template-columns: 1fr;
+  }
+
+  .account-header-actions {
+    justify-content: flex-start;
   }
 
   .account-form-actions {

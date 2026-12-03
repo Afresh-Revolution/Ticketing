@@ -1,0 +1,23 @@
+import {BellRing, ChevronDown} from 'lucide-react';
+import {useEffect,useRef,useState} from 'react';
+import {Link} from 'react-router-dom';
+import {gw} from '../gatewav2/api';
+import {useAuth} from '../contexts/AuthContext';
+import {Skeleton} from './Skeleton';
+export default function EventReminder({eventId}:{eventId:string}){
+ const {token}=useAuth();const [lead,setLead]=useState(1440),[changes,setChanges]=useState(true),[saved,setSaved]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[loaded,setLoaded]=useState(false);const [price,setPrice]=useState(false),[availability,setAvailability]=useState(false),[sales,setSales]=useState(false);const lock=useRef(false),version=useRef(0);const path=`/api/notifications/events/${encodeURIComponent(eventId)}`;
+ useEffect(()=>{const n=++version.current;setLoaded(false);setSaved(false);setError('');if(token)void gw<{reminder:null|{status:string;lead_minutes:number;notify_changes:boolean;notify_price:boolean;notify_availability:boolean;notify_sales:boolean}}>(path,{signal:AbortSignal.timeout(15000)}).then(({reminder:r})=>{if(n===version.current){setSaved(r?.status==='active');setLead(r?.lead_minutes||1440);setChanges(r?.notify_changes??true);setPrice(r?.notify_price??false);setAvailability(r?.notify_availability??false);setSales(r?.notify_sales??false);setLoaded(true);}}).catch(()=>{if(n===version.current){setError('Could not load reminder settings. Reload this page to retry.');setLoaded(true);}});return()=>{version.current++;};},[path,token]);
+ async function save(remove=false){if(lock.current||!token)return;lock.current=true;setBusy(true);setError('');const n=version.current;try{await gw(path,{method:remove?'DELETE':'PUT',body:remove?undefined:JSON.stringify({leadMinutes:lead,pushEnabled:false,notifyChanges:changes,notifyPrice:price,notifyAvailability:availability,notifySales:sales}),signal:AbortSignal.timeout(15000)});if(n===version.current)setSaved(!remove);}catch(e){if(n===version.current)setError(e instanceof Error?e.message:'Could not save reminder');}finally{lock.current=false;if(n===version.current)setBusy(false);}}
+ if(token&&!loaded)return <section aria-label="Event reminder" aria-busy="true" className="event-plan-reminder" role="status"><span className="skeleton-sr-only">Loading reminder options</span><div className="event-plan-reminder-heading"><Skeleton width={38} height={38} rounded="lg"/><div style={{display:'grid',gap:8,flex:1}}><Skeleton width={220} height={20} rounded="sm"/><Skeleton width="72%" height={14} rounded="sm"/></div></div><div style={{display:'grid',gap:16,marginTop:18}}><div className="event-plan-reminder-row"><Skeleton width="58%" height={44} rounded="md"/><Skeleton width={132} height={44} rounded="pill"/></div>{[0,1,2,3].map(i=><Skeleton key={i} width={`${72+i*6}%`} height={18} rounded="sm"/>)}</div></section>;
+ return <section aria-label="Event reminder" className="event-plan-reminder">
+  <div className="event-plan-reminder-heading"><BellRing size={24} aria-hidden="true" /><div><h3>Don't miss the experience</h3><p>Get notified before the event starts.</p></div></div>
+  <div className="event-plan-reminder-row">
+   <div className="event-plan-select"><select aria-label="Remind me before the event" value={lead} onChange={e=>setLead(Number(e.target.value))} disabled={busy||(!!token&&!loaded)}><option value={60}>1 hour before</option><option value={1440}>1 day before</option><option value={10080}>1 week before</option></select><ChevronDown size={18} aria-hidden="true" /></div>
+   {token?<button type="button" className="event-plan-button event-plan-remind-button" onClick={()=>void save()} disabled={busy||!loaded}>{busy?'Saving...':saved?'Update reminder':'Remind me'}</button>:<Link className="event-plan-button event-plan-remind-button" to="/login">Remind me</Link>}
+  </div>
+  <label className="event-plan-checkbox"><input type="checkbox" checked={changes} onChange={e=>setChanges(e.target.checked)} disabled={busy||(!!token&&!loaded)}/> Notify me about event updates</label>
+  {([{label:'Ticket price changes',value:price,set:setPrice},{label:'Tickets available again',value:availability,set:setAvailability},{label:'Ticket sales closing within 24 hours',value:sales,set:setSales}]).map(option=><label className="event-plan-checkbox" key={option.label}><input type="checkbox" checked={option.value} onChange={e=>option.set(e.target.checked)} disabled={busy||!token||!loaded}/>{option.label}</label>)}
+  {error&&<p role="alert">{error}</p>}
+  {saved&&<div className="event-plan-reminder-status"><span role="status">Reminder on</span><button type="button" className="event-plan-text-button" onClick={()=>void save(true)} disabled={busy}>Remove</button></div>}
+ </section>;
+}

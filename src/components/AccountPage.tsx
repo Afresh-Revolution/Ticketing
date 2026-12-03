@@ -2,7 +2,9 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import Navbar from './Navbar';
 import Footer from './Footer';
+import { Award, Bell, Bookmark, LogOut, Megaphone, MessageCircle, Ticket } from 'lucide-react';
 import { deleteAccount } from '../api/auth';
+import { gw } from '../gatewav2/api';
 import { useAuth } from '../contexts/AuthContext';
 import './AccountPage.css';
 
@@ -15,6 +17,36 @@ const AccountPage = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  const [waviAvailable, setWaviAvailable] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    let revision = 0;
+    const check = async () => {
+      const current = ++revision;
+      setWaviAvailable(false);
+      if (!isAuthenticated || document.visibilityState !== 'visible') return;
+      try {
+        const status = await gw<{ enabled: boolean; creditsAvailable?: boolean }>('/api/wavi/status');
+        if (active && current === revision) {
+          setWaviAvailable(status.enabled === true && status.creditsAvailable === true);
+        }
+      } catch {
+        if (active && current === revision) setWaviAvailable(false);
+      }
+    };
+    void check();
+    const refresh = () => { void check(); };
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    const timer = window.setInterval(refresh, 60000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -53,6 +85,16 @@ const AccountPage = () => {
       <main className="account-page-main">
         <header className="account-page-header">
           <h1>My Account</h1>
+          <div className="account-header-actions">
+            {waviAvailable ? (
+              <button type="button" className="account-header-action" onClick={() => navigate('/wavi')}>
+                <MessageCircle size={17} aria-hidden="true" /> Ask WAVI
+              </button>
+            ) : null}
+            <button type="button" className="account-header-action" onClick={() => navigate('/notifications')}>
+              <Bell size={17} aria-hidden="true" /> Notifications
+            </button>
+          </div>
           <p className="account-page-lede">Manage your GateWav profile and account settings.</p>
         </header>
 
@@ -75,16 +117,20 @@ const AccountPage = () => {
               className="account-chip-btn"
               onClick={() => navigate('/my-tickets')}
             >
-              My tickets
+              <Ticket size={18} aria-hidden="true" />
+              <span>My tickets</span>
             </button>
             <button type="button" className="account-chip-btn" onClick={() => navigate('/account/plans')}>
-              Saved and plans
+              <Bookmark size={18} aria-hidden="true" />
+              <span>Saved and plans</span>
             </button>
             <button type="button" className="account-chip-btn" onClick={() => navigate('/account/passport')}>
-              Passport
+              <Award size={18} aria-hidden="true" />
+              <span>Passport</span>
             </button>
             <button type="button" className="account-chip-btn" onClick={() => navigate('/organizer/promoters')}>
-              Promoter
+              <Megaphone size={18} aria-hidden="true" />
+              <span>Promoter</span>
             </button>
             <button
               type="button"
@@ -94,7 +140,8 @@ const AccountPage = () => {
                 navigate('/');
               }}
             >
-              Sign out
+              <LogOut size={18} aria-hidden="true" />
+              <span>Sign out</span>
             </button>
           </div>
         </section>

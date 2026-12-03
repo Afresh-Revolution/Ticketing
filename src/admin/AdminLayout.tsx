@@ -64,7 +64,7 @@ const AdminLayout = () => {
           >
             {isSuperAdmin ? 'Super Admin' : 'Admin'}
           </button>
-          <button type="button" className="admin-btn admin-btn-logout" onClick={() => navigate('/')} aria-label="Logout">
+          <button type="button" className="admin-btn admin-btn-logout" onClick={() => { for (const key of ['adminToken', 'adminRole', 'adminUser']) localStorage.removeItem(key); navigate('/admin/login', { replace: true }); }} aria-label="Logout">
             &rarr; Logout
           </button>
         </div>
@@ -102,6 +102,10 @@ const AdminLayout = () => {
       <div className="admin-body">
         <aside className={`admin-sidebar ${sidebarOpen ? 'admin-sidebar-open' : ''}`}>
           <nav className="admin-nav" onClick={closeSidebar}>
+            <NavLink to="/admin/campaigns" className="admin-nav-link">Promotion campaigns</NavLink>
+            {isSuperAdmin && <NavLink to="/admin/prospects" className="admin-nav-link">Partner prospects</NavLink>}
+            {isSuperAdmin && <NavLink to="/admin/whatsapp" className="admin-nav-link">WhatsApp operations</NavLink>}
+            {isSuperAdmin && <NavLink to="/admin/payment-review" className="admin-nav-link">Payment review</NavLink>}
             <NavLink to="/admin" end className={({ isActive }) => `admin-nav-link ${isActive ? 'active' : ''}`}>
               Dashboard
             </NavLink>

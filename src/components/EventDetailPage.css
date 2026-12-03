@@ -809,3 +809,71 @@
   font-size: 0.9rem;
   line-height: 1.45;
 }
+
+/* Unified event countdown and reminder panel. */
+.event-plan {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 20px;
+  border-radius: 26px;
+  background: #14282a;
+  color: #f6f8f8;
+}
+.event-plan-topbar,
+.event-plan-icons { display: flex; align-items: center; }
+.event-plan-topbar { justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.event-plan-icons { gap: 4px; }
+.event-plan-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 11px 12px;
+  border-radius: 999px;
+  background: #21463f;
+  color: #a3dfd0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.event-plan-status::first-letter { text-transform: uppercase; }
+.event-plan h2 { margin: 0 0 6px; font-size: clamp(24px, 3vw, 30px); line-height: 1.25; letter-spacing: -0.02em; }
+.event-plan .event-plan-subtitle { margin: 0; color: #a5c1bd; font-size: 15px; line-height: 1.6; }
+.event-plan-clock { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+.event-plan-time { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; padding: 18px 8px 16px; border-radius: 16px; background: #1b3535; }
+.event-plan-time strong { color: #a0e1d2; font-size: clamp(28px, 4.5vw, 44px); line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; }
+.event-plan-time span { color: #afc7c3; font-size: 14px; }
+.event-plan-reminder { margin-top: 30px; padding: 34px 0; border-top: 1px solid #304b4b; border-bottom: 1px solid #304b4b; }
+.event-plan-reminder-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.event-plan-reminder-heading > svg { color: #a0e1d2; flex-shrink: 0; }
+.event-plan-reminder-heading h3 { margin: 0 0 6px; font-size: 18px; line-height: 1.3; letter-spacing: -0.025em; }
+.event-plan-reminder-heading p { margin: 0; color: #afc7c3; font-size: 14px; line-height: 1.5; }
+.event-plan-reminder-row { display: flex; align-items: center; gap: 10px; }
+.event-plan-select { position: relative; flex: 1; min-width: 0; }
+.event-plan-select select { appearance: none; width: 100%; min-height: 50px; padding: 12px 44px 12px 22px; border: 1px solid #3a5254; border-radius: 999px; background: transparent; color: #f6f8f8; font: inherit; font-size: 15px; color-scheme: dark; cursor: pointer; }
+.event-plan-select option { background: #14282a; }
+.event-plan-select > svg { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: #9ab1af; pointer-events: none; }
+.event-plan-checkbox { display: flex; align-items: center; gap: 12px; margin-top: 24px; color: #b6ceca; font-size: 15px; line-height: 1.5; cursor: pointer; }
+.event-plan-checkbox input { width: 24px; height: 24px; margin: 0; flex-shrink: 0; accent-color: #e9f0ef; cursor: pointer; }
+.event-plan-footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding-top: 30px; }
+.event-plan .event-plan-button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 55px; padding: 12px 20px; border: 1px solid transparent; border-radius: 15px; background: #1b3535; color: #abdfd2; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.event-plan .event-plan-calendar { background: transparent; border-color: #3b6261; }
+.event-plan .event-plan-remind-button { min-height: 46px; border-radius: 999px; color: #d4e0df; font-weight: 400; }
+.event-plan .event-plan-icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 40px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #a0e1d2; cursor: pointer; }
+.event-plan .event-plan-text-button { padding: 4px; border: 0; background: transparent; color: #a0e1d2; font: inherit; text-decoration: underline; cursor: pointer; }
+.event-plan :is(.event-plan-button, .event-plan-icon):hover:not(:disabled) { background: #274746; }
+.event-plan :is(button, select):disabled { opacity: 0.55; cursor: not-allowed; }
+.event-plan :is(button, a, select, input):focus-visible { outline: 2px solid #a0e1d2; outline-offset: 4px; }
+.event-plan-reminder-status { display: flex; align-items: center; gap: 12px; margin-top: 12px; color: #a0e1d2; font-size: 14px; }
+.event-plan .event-plan-feedback { margin: 8px 0; color: #a0e1d2; font-size: 13px; }
+.event-plan [role="alert"] { color: #ffc0b5; font-size: 14px; }
+@media (max-width: 480px) {
+  .event-plan { padding: 16px; border-radius: 20px; }
+  .event-plan-clock { gap: 6px; }
+  .event-plan-time { padding: 16px 4px; border-radius: 12px; }
+  .event-plan-time span { font-size: 11px; }
+  .event-plan-reminder { padding: 24px 0; margin-top: 24px; }
+  .event-plan-reminder-row { flex-wrap: wrap; }
+  .event-plan-select { flex-basis: 100%; }
+  .event-plan-remind-button { width: 100%; }
+  .event-plan-footer { padding-top: 24px; }
+  .event-plan .event-plan-footer .event-plan-button { padding: 12px 8px; font-size: 12px; }
+}

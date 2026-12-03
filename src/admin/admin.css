@@ -683,6 +683,17 @@ select.admin-select option:checked {
   gap: 1rem;
 }
 
+.admin-online-skeleton .admin-section,
+.admin-online-selected-skeleton {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.admin-online-skeleton .admin-online-actions,
+.admin-online-selected-skeleton .admin-online-actions {
+  margin-top: 0.25rem;
+}
+
 .admin-online-actions {
   display: flex;
   flex-wrap: wrap;

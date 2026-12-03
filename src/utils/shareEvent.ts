@@ -1,3 +1,5 @@
+import { apiUrl } from "../api/config";
+
 type ShareEventInput = {
   title: string;
   url: string;
@@ -6,7 +8,11 @@ type ShareEventInput = {
 };
 
 export function getEventShareUrl(eventId: string): string {
-  return new URL(`#/event/${eventId}`, window.location.href).href;
+  return `https://gatewav.com/event/${encodeURIComponent(eventId)}`;
+}
+
+export function getEventCountdownGraphicUrl(eventId: string): string {
+  return apiUrl(`/api/gatewav2/events/${encodeURIComponent(eventId)}/countdown.svg`);
 }
 
 function isShareAbort(err: unknown): boolean {
@@ -46,38 +52,10 @@ async function copyToClipboard(text: string): Promise<boolean> {
   return false;
 }
 
-function absoluteUrl(maybeUrl: string): string {
-  try {
-    return new URL(maybeUrl, window.location.href).href;
-  } catch {
-    return maybeUrl;
-  }
-}
-
-async function toShareFile(imageUrl: string): Promise<File | null> {
-  const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 2500);
-  try {
-    const res = await fetch(absoluteUrl(imageUrl), {
-      mode: "cors",
-      credentials: "omit",
-      signal: controller.signal,
-    });
-    if (!res.ok) return null;
-    const blob = await res.blob();
-    const type = blob.type.startsWith("image/") ? blob.type : "image/jpeg";
-    const ext = type.split("/")[1]?.split("+")[0] || "jpg";
-    return new File([blob], `gatewav-event.${ext}`, { type });
-  } catch {
-    return null;
-  } finally {
-    window.clearTimeout(timer);
-  }
-}
-
 export async function shareEvent(input: ShareEventInput): Promise<void> {
-  const { title, url, imageUrl, onCopySuccess } = input;
-  const shareText = `Check out "${title}" on GateWav\n${url}`;
+  const { title, url, onCopySuccess } = input;
+  const caption = `Experience "${title}" on GateWav`;
+  const shareText = `${caption}\n${url}`;
 
   const copied = await copyToClipboard(url);
   if (copied) onCopySuccess?.();
@@ -89,27 +67,10 @@ export async function shareEvent(input: ShareEventInput): Promise<void> {
     return;
   }
 
-  const linkData: ShareData = { title, text: shareText, url };
+  // Share link + text without a file attachment so WhatsApp/iMessage render a rich link preview card.
+  const linkData: ShareData = { title, text: caption, url };
 
   try {
-    const file = imageUrl ? await toShareFile(imageUrl) : null;
-    if (file) {
-      // Keep the URL in `text` (caption). Do not set `url` together with `files` —
-      // Safari/iOS drops the link when both are present, so Copy/WhatsApp get only the image.
-      const fileData: ShareData = { title, text: shareText, files: [file] };
-      const canShareFiles = !navigator.canShare || navigator.canShare({ files: [file] });
-      if (canShareFiles) {
-        try {
-          await navigator.share(fileData);
-          await copyToClipboard(url);
-          onCopySuccess?.();
-          return;
-        } catch (err) {
-          if (isShareAbort(err)) return;
-        }
-      }
-    }
-
     await navigator.share(linkData);
     await copyToClipboard(url);
     onCopySuccess?.();

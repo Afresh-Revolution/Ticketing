@@ -8,6 +8,7 @@ import {
   updateStreamConfig,
   type StreamableEvent,
 } from '../api/stream';
+import { Skeleton } from '../components/Skeleton';
 import { STREAM_PROVIDERS, validateStreamUrl } from '../utils/eventStream';
 import './admin.css';
 
@@ -18,6 +19,7 @@ const AdminOnline = () => {
   const [streamUrl, setStreamUrl] = useState('');
   const [streamProvider, setStreamProvider] = useState('youtube');
   const [loading, setLoading] = useState(true);
+  const [selectedLoading, setSelectedLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [goingLive, setGoingLive] = useState(false);
   const [ending, setEnding] = useState(false);
@@ -78,9 +80,12 @@ const AdminOnline = () => {
   useEffect(() => {
     if (!selectedId) {
       setSelected(null);
+      setSelectedLoading(false);
       return;
     }
     let cancelled = false;
+    setSelected(null);
+    setSelectedLoading(true);
     const load = async () => {
       try {
         const event = await fetchStreamEvent(selectedId);
@@ -99,6 +104,8 @@ const AdminOnline = () => {
         if (!cancelled) {
           setError(e instanceof Error ? e.message : 'Failed to load event');
         }
+      } finally {
+        if (!cancelled) setSelectedLoading(false);
       }
     };
     void load();
@@ -187,7 +194,27 @@ const AdminOnline = () => {
         )}
 
         {loading ? (
-          <p className="admin-input-hint">Loading online events…</p>
+          <div className="admin-online-layout admin-online-skeleton" role="status" aria-busy="true" aria-label="Loading online events">
+            <span className="skeleton-sr-only">Loading online events</span>
+            <section className="admin-section admin-online-picker">
+              <Skeleton width={180} height={23} rounded="sm" variant="admin" />
+              <Skeleton width={100} height={14} rounded="sm" variant="admin" />
+              <Skeleton width="100%" height={42} rounded="md" variant="admin" />
+              <Skeleton width="65%" height={14} rounded="sm" variant="admin" />
+            </section>
+            <section className="admin-section admin-online-controls">
+              <Skeleton width={150} height={23} rounded="sm" variant="admin" />
+              <Skeleton width={92} height={14} rounded="sm" variant="admin" />
+              <Skeleton width="100%" height={42} rounded="md" variant="admin" />
+              <Skeleton width={80} height={14} rounded="sm" variant="admin" />
+              <Skeleton width="100%" height={42} rounded="md" variant="admin" />
+              <Skeleton width="90%" height={14} rounded="sm" variant="admin" />
+              <div className="admin-online-actions">
+                <Skeleton width={125} height={40} rounded="pill" variant="admin" />
+                <Skeleton width={210} height={40} rounded="pill" variant="admin" />
+              </div>
+            </section>
+          </div>
         ) : events.length === 0 ? (
           <div className="admin-empty-state">
             No online or hybrid events yet. Create an event and set its type to Online or Hybrid.
@@ -212,7 +239,20 @@ const AdminOnline = () => {
                   </option>
                 ))}
               </select>
-              {selected && (
+              {selectedLoading ? (
+                <section className="admin-section admin-online-controls admin-online-selected-skeleton" role="status" aria-busy="true" aria-label="Loading stream settings">
+                  <Skeleton width={150} height={23} rounded="sm" variant="admin" />
+                  <Skeleton width={92} height={14} rounded="sm" variant="admin" />
+                  <Skeleton width="100%" height={42} rounded="md" variant="admin" />
+                  <Skeleton width={80} height={14} rounded="sm" variant="admin" />
+                  <Skeleton width="100%" height={42} rounded="md" variant="admin" />
+                  <Skeleton width="90%" height={14} rounded="sm" variant="admin" />
+                  <div className="admin-online-actions">
+                    <Skeleton width={125} height={40} rounded="pill" variant="admin" />
+                    <Skeleton width={210} height={40} rounded="pill" variant="admin" />
+                  </div>
+                </section>
+              ) : selected && (
                 <p className="admin-input-hint" style={{ marginTop: '0.75rem' }}>
                   Paid attendees: <strong>{selected.paidAttendeeCount ?? 0}</strong>
                   {selected.isLive && selected.liveStartedAt && (

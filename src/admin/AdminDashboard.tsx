@@ -99,7 +99,15 @@ const AdminDashboard = () => {
         const token = localStorage.getItem('adminToken');
         const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
         const res = await fetch(apiUrl('/api/admin/dashboard'), { headers });
-        if (!res.ok) throw new Error('Failed to load dashboard data');
+        if (!res.ok) {
+          if (res.status === 401 || res.status === 403) {
+            for (const key of ['adminToken', 'adminRole', 'adminUser']) localStorage.removeItem(key);
+            window.location.assign('/admin/login');
+            return;
+          }
+          const failure = await res.json().catch(() => ({}));
+          throw new Error(failure.error || `Dashboard request failed (${res.status}). Please retry.`);
+        }
         const data = await res.json();
         const rawStats = data.stats ?? data;
         if (rawStats && typeof rawStats === 'object' && 'totalRevenue' in rawStats) {

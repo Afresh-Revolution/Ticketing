@@ -7,7 +7,8 @@ const API = import.meta.env.VITE_API_URL
 export async function gw<T>(path: string, init?: RequestInit): Promise<T> {
   let token = "";
   try {
-    token = JSON.parse(localStorage.getItem("gatewav_auth") || "{}").token || localStorage.getItem("adminToken") || "";
+    const candidate = JSON.parse(localStorage.getItem("gatewav_auth") || "{}").token || localStorage.getItem("adminToken") || "";
+    token = typeof candidate === "string" && !candidate.startsWith("superadmin-token-") ? candidate : "";
   } catch {
     token = "";
   }

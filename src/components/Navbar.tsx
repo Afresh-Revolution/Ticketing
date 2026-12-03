@@ -27,6 +27,7 @@ const Navbar = () => {
   }, [location]);
 
   const handleLogout = () => {
+    setMobileMenuOpen(false);
     logout();
     navigate('/');
   };
@@ -44,9 +45,10 @@ const Navbar = () => {
           <Logo variant="main" className="logo-img" />
         </div>
 
-        <div className={`nav-links ${mobileMenuOpen ? 'active' : ''}`}>
+        <div id="primary-navigation" className={`nav-links ${mobileMenuOpen ? 'active' : ''}`}>
           <a
             onClick={() => {
+              setMobileMenuOpen(false);
               if (location.pathname === '/') {
                 document.getElementById('platform')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 return;
@@ -99,7 +101,9 @@ const Navbar = () => {
         <button
           className="mobile-menu-btn"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          aria-label="Toggle menu"
+          aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="primary-navigation"
         >
           <span className={`hamburger ${mobileMenuOpen ? 'open' : ''}`} />
         </button>

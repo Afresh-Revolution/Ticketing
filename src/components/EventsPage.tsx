@@ -1,18 +1,27 @@
+import SponsoredEvents from './SponsoredEvents';
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Search, SlidersHorizontal } from "lucide-react";
 import { fetchPublicEvents } from "../api/events";
-import { getEventShareUrl, shareEvent } from "../utils/shareEvent";
+import { getEventCountdownGraphicUrl, getEventShareUrl, shareEvent } from "../utils/shareEvent";
 import { NIGERIAN_STATES, eventMatchesState, resolveEventState } from "../utils/eventLocation";
 import { formatEventDateTag, isEventPastWithRecurrence } from "../utils/eventDates";
 import { EVENT_CATEGORY_FILTERS, normalizeEventCategory } from "../utils/eventCategories";
 import { formatRecurrenceBadge } from "../utils/eventRecurrence";
-import { primaryEventImage, resolveEventImages } from "../utils/eventImages";
+import { resolveEventImages } from "../utils/eventImages";
 import { isReservationEvent } from "../utils/eventTickets";
 import { EventCardImageCarousel } from "./EventCardImageCarousel";
 import Navbar from "./Navbar";
 import Logo from "./Logo";
 import { EventsGridSkeleton } from "./Skeleton";
 import "./EventsPage.css";
+
+type LifecycleSummary = {
+  serverNow: string;
+  timezone: string;
+  status: string;
+  next: { kind: string; label: string; at: string } | null;
+};
 
 interface Event {
   id: string;
@@ -31,6 +40,51 @@ interface Event {
   recurrenceFrequency?: string;
   recurrenceWeekday?: string | null;
   recurrenceUntil?: string | null;
+  lifecycle: LifecycleSummary | null;
+  lifecycleReceivedAt: number;
+}
+
+function mapLifecycle(value: unknown): LifecycleSummary | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Record<string, unknown>;
+  const nextValue = row.next;
+  let next: LifecycleSummary["next"] = null;
+  if (nextValue && typeof nextValue === "object") {
+    const item = nextValue as Record<string, unknown>;
+    if (
+      typeof item.kind === "string" &&
+      typeof item.label === "string" &&
+      typeof item.at === "string"
+    ) {
+      next = { kind: item.kind, label: item.label, at: item.at };
+    }
+  }
+  if (
+    typeof row.serverNow !== "string" ||
+    typeof row.timezone !== "string" ||
+    typeof row.status !== "string"
+  ) {
+    return null;
+  }
+  return { serverNow: row.serverNow, timezone: row.timezone, status: row.status, next };
+}
+
+function countdownLabel(event: Event, now: number): string | null {
+  const lifecycle = event.lifecycle;
+  const next = lifecycle?.next;
+  if (!lifecycle || !next) return null;
+  const target = Date.parse(next.at);
+  const serverNow = Date.parse(lifecycle.serverNow);
+  if (!Number.isFinite(target) || !Number.isFinite(serverNow)) return null;
+  const seconds = Math.max(
+    0,
+    Math.ceil((target - serverNow - Math.max(0, now - event.lifecycleReceivedAt)) / 1000),
+  );
+  if (seconds === 0) return "Due now";
+  const days = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return `${days}d ${hours}h ${minutes}m`;
 }
 
 type EventsPageMode = "all" | "past";
@@ -46,22 +100,30 @@ const EventsPage = ({ mode = "all" }: EventsPageProps) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [selectedState, setSelectedState] = useState<string>("All");
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [scope, setScope] = useState<Scope>(pastOnly ? "past" : "upcoming");
   const [events, setEvents] = useState<Event[]>([]);
+  const [lifecycleTick, setLifecycleTick] = useState(performance.now());
   const [loading, setLoading] = useState(true);
   const [shareCopiedId, setShareCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = setInterval(() => setLifecycleTick(performance.now()), 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     setScope(pastOnly ? "past" : "upcoming");
   }, [pastOnly]);
 
-  const handleShareEvent = useCallback(async (e: React.MouseEvent, eventId: string, title: string, imageUrl: string) => {
+  const handleShareEvent = useCallback(async (e: React.MouseEvent, eventId: string, title: string) => {
     e.preventDefault();
     e.stopPropagation();
     await shareEvent({
       title,
       url: getEventShareUrl(eventId),
-      imageUrl,
+      imageUrl: getEventCountdownGraphicUrl(eventId),
       onCopySuccess: () => {
         setShareCopiedId(eventId);
         setTimeout(() => setShareCopiedId(null), 2000);
@@ -93,6 +155,7 @@ const EventsPage = ({ mode = "all" }: EventsPageProps) => {
             recurrenceFrequency?: string;
             recurrenceWeekday?: string | null;
             recurrenceUntil?: string | null;
+            lifecycle?: unknown;
           }
           const formattedEvents = (data as ApiEvent[]).map((e) => {
             const tickets = Array.isArray(e.tickets) ? e.tickets : [];
@@ -115,6 +178,8 @@ const EventsPage = ({ mode = "all" }: EventsPageProps) => {
               recurrenceFrequency: e.recurrenceFrequency || 'none',
               recurrenceWeekday: e.recurrenceWeekday ?? null,
               recurrenceUntil: e.recurrenceUntil != null ? String(e.recurrenceUntil) : null,
+              lifecycle: mapLifecycle(e.lifecycle),
+              lifecycleReceivedAt: performance.now(),
             };
           });
           setEvents(formattedEvents);
@@ -181,18 +246,17 @@ const EventsPage = ({ mode = "all" }: EventsPageProps) => {
         </button>
 
         <section className="events-search-section">
-          <div className="events-search-row">
+          <div className={`events-search-row${mobileSearchOpen ? " search-open" : ""}`}>
             <div className="events-search-bar">
-              <svg
-                className="search-icon"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
+              <button
+                type="button"
+                className="events-search-toggle"
+                onClick={() => setMobileSearchOpen((open) => !open)}
+                aria-label={mobileSearchOpen ? "Hide event search" : "Show event search"}
+                aria-expanded={mobileSearchOpen}
               >
-                <circle cx="11" cy="11" r="8" />
-                <path d="M21 21l-4.35-4.35" />
-              </svg>
+                <Search aria-hidden="true" />
+              </button>
               <input
                 type="search"
                 placeholder={showingPast ? "Search past events..." : "Search events, venues..."}
@@ -203,24 +267,18 @@ const EventsPage = ({ mode = "all" }: EventsPageProps) => {
               />
               <button
                 type="button"
-                className={`events-filter-btn${searchQuery.trim() || selectedCategory !== "All" || selectedState !== "All" ? " active" : ""}`}
-                aria-label="Filter"
+                className={`events-filter-btn${mobileFiltersOpen || searchQuery.trim() || selectedCategory !== "All" || selectedState !== "All" ? " active" : ""}`}
+                onClick={() => setMobileFiltersOpen((open) => !open)}
+                aria-label={mobileFiltersOpen ? "Hide event filters" : "Show event filters"}
+                aria-expanded={mobileFiltersOpen}
+                aria-controls="events-filter-options"
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                </svg>
+                <SlidersHorizontal aria-hidden="true" />
               </button>
             </div>
           </div>
 
-          <div className="events-filters-row">
+          <div id="events-filter-options" className={`events-filters-row${mobileFiltersOpen ? " is-open" : ""}`}>
             <div className="events-state-filter">
               <label className="events-state-filter-label" htmlFor="events-state-select">
                 State
@@ -284,6 +342,18 @@ const EventsPage = ({ mode = "all" }: EventsPageProps) => {
           )}
         </section>
 
+        <div className="events-advanced-search">
+          <Link to="/discover">Search all events by date, city and budget</Link>
+        </div>
+        {!pastOnly && scope === 'upcoming' && selectedState === 'All' ? (
+          <SponsoredEvents
+            query={new URLSearchParams({
+              q: searchQuery,
+              category: selectedCategory === 'All' ? '' : selectedCategory,
+            }).toString()}
+          />
+        ) : null}
+
         {loading ? (
           <EventsGridSkeleton />
         ) : (
@@ -297,6 +367,7 @@ const EventsPage = ({ mode = "all" }: EventsPageProps) => {
             <div className="events-grid">
               {filteredEvents.map((event) => {
                 const past = eventIsPast(event);
+                const countdown = !past ? countdownLabel(event, lifecycleTick) : null;
                 const recurrenceLabel = formatRecurrenceBadge({
                   isRecurring: Boolean(event.isRecurring),
                   recurrenceFrequency: (event.recurrenceFrequency || "none") as
@@ -343,6 +414,14 @@ const EventsPage = ({ mode = "all" }: EventsPageProps) => {
                       {recurrenceLabel && (
                         <span className="event-status-badge event-status-badge--recurring">
                           {recurrenceLabel}
+                        </span>
+                      )}
+                      {countdown && event.lifecycle?.next && (
+                        <span
+                          className="event-status-badge event-status-badge--countdown"
+                          aria-label={`${event.lifecycle.next.label} in ${countdown}`}
+                        >
+                          {event.lifecycle.next.label}: {countdown}
                         </span>
                       )}
                       <span className="event-category-tag">{event.category}</span>
@@ -397,7 +476,7 @@ const EventsPage = ({ mode = "all" }: EventsPageProps) => {
                         <button
                           type="button"
                           className="event-card-share-btn"
-                          onClick={(e) => handleShareEvent(e, event.id, event.title, primaryEventImage(event.images))}
+                          onClick={(e) => handleShareEvent(e, event.id, event.title)}
                           title="Share event"
                           aria-label={shareCopiedId === event.id ? "Link copied" : "Share event"}
                         >

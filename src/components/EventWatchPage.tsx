@@ -2,7 +2,27 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { fetchStreamAccess } from '../api/stream';
 import Navbar from './Navbar';
+import { Skeleton } from './Skeleton';
 import './EventWatchPage.css';
+
+function EventWatchSkeleton() {
+  return (
+    <div className="event-watch-card event-watch-card--skeleton" role="status" aria-busy="true" aria-label="Verifying stream access">
+      <span className="skeleton-sr-only">Verifying stream access</span>
+      <div className="event-watch-header">
+        <Skeleton width={62} height={26} rounded="pill" />
+        <Skeleton width="min(340px, 70%)" height={28} rounded="sm" />
+      </div>
+      <div className="event-watch-player event-watch-player--skeleton">
+        <Skeleton width="100%" height="100%" rounded="none" />
+      </div>
+      <div className="event-watch-skeleton-details">
+        <Skeleton width="78%" height={16} rounded="sm" />
+        <Skeleton width="52%" height={14} rounded="sm" />
+      </div>
+    </div>
+  );
+}
 
 const EventWatchPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -52,7 +72,7 @@ const EventWatchPage = () => {
       <Navbar />
       <main className="event-watch-main">
         {loading ? (
-          <p className="event-watch-status">Verifying your ticket…</p>
+          <EventWatchSkeleton />
         ) : error ? (
           <div className="event-watch-card event-watch-card--error">
             <h1>{title || 'Stream access'}</h1>

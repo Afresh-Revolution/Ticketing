@@ -290,6 +290,7 @@ const AdminEvents = () => {
                       ★
                     </button>
                   )}
+                  <button type="button" aria-label="Open Play studio" onClick={() => navigate(`/admin/events/${event.id}/play`)}>Play</button>
                   <button
                     type="button"
                     aria-label="Edit event"

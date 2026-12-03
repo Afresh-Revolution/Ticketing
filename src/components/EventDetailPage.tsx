@@ -1,3 +1,7 @@
+import EventCountdown from './EventCountdown';
+import EventPulsePanel from './EventPulsePanel';
+import EventAgendaPanel from './EventAgendaPanel';
+import WhatsAppDiscoveryButton from './WhatsAppDiscoveryButton';
 import { useState, useMemo, useEffect } from "react";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { apiUrl } from "../api/config";
@@ -140,7 +144,7 @@ const EventDetailPage = () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ shareCode: ref, anonId: anon }),
-      }).catch(() => undefined);
+      }).then(r=>r.ok?r.json():null).then(data=>{if(data?.attributionToken)sessionStorage.setItem('gatewav.attributionToken',data.attributionToken);}).catch(() => undefined);
     }
   }, [searchParams]);
 
@@ -439,6 +443,7 @@ const EventDetailPage = () => {
                 {event.category.toUpperCase()}
               </span>
               <h1 className="event-detail-title">{event.title}</h1>
+              <WhatsAppDiscoveryButton eventId={id} />
             </div>
 
             <div className="event-detail-meta event-detail-meta-grid">
@@ -570,6 +575,11 @@ const EventDetailPage = () => {
               </div>
             </div>
           </div>
+          {id && (
+            <EventCountdown key={id} eventId={id} title={event.title} />
+          )}
+          {id && <EventPulsePanel key={`pulse-${id}`} eventId={id} />}
+          {id && <EventAgendaPanel key={`agenda-${id}`} eventId={id} />}
         </div>
 
         <section

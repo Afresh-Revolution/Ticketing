@@ -1,3 +1,4 @@
+import FirstEventWaiverPanel from './FirstEventWaiverPanel';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { apiUrl } from '../api/config';
 import { AdminWithdrawPageSkeleton } from '../components/Skeleton';
@@ -17,6 +18,9 @@ interface EventRow {
   withdrawn_net: number | null;
   withdrawn_at: string | null;
   available_to_withdraw?: number;
+  first_event_waiver?: boolean;
+  waived_fee?: number;
+  platform_fee?: number;
   withdrawn_gross?: number;
 }
 
@@ -119,10 +123,10 @@ function enrichWithdrawPageData(raw: PageData): PageData {
       withdrawnGross = grossFromNet;
     }
     const remainingGross = Math.max(0, Number(ev.gross_revenue) - withdrawnGross);
-    const computedAvailable = Math.round(remainingGross * WITHDRAW_NET_RATE * 100) / 100;
+    const computedAvailable = Math.round(remainingGross * (ev.first_event_waiver ? 1 : WITHDRAW_NET_RATE) * 100) / 100;
     const apiAvailable = Number(ev.available_to_withdraw);
     const available =
-      Number.isFinite(apiAvailable) && apiAvailable > 0 ? apiAvailable : computedAvailable;
+      ev.available_to_withdraw != null && Number.isFinite(apiAvailable) ? apiAvailable : computedAvailable;
 
     let withdrawal_status = ev.withdrawal_status;
     if (pendingEventIds.has(eventId)) withdrawal_status = 'pending';
@@ -452,6 +456,14 @@ const EventCard = ({ event, hasBankAccount, isSuperAdmin, onWithdraw, withdrawin
           <span className="withdraw-revenue-label">Total Revenue</span>
           <span className="withdraw-revenue-value">{fmt(event.gross_revenue)}</span>
         </div>
+        <div className="withdraw-event-revenue">
+          <span className="withdraw-revenue-label">Commission on remaining balance</span>
+          <span className="withdraw-revenue-value">{fmt(event.platform_fee ?? 0)}</span>
+        </div>
+        {event.first_event_waiver && <div className="withdraw-event-revenue">
+          <span className="withdraw-revenue-label">First-event savings</span>
+          <span className="withdraw-revenue-value">{fmt(event.waived_fee ?? 0)}</span>
+        </div>}
         {Number(event.withdrawn_net) > 0 && (
           <div className="withdraw-event-revenue" style={{ marginTop: '0.25rem' }}>
             <span className="withdraw-revenue-label">Net Paid Out (total)</span>
@@ -523,7 +535,7 @@ const PendingRequestCard = ({ request, reviewing, onReview }: PendingRequestCard
           <span>{fmt(request.grossAmount)}</span>
         </div>
         <div className="withdraw-pending-detail-row">
-          <span className="withdraw-pending-label">Platform fee (15%)</span>
+          <span className="withdraw-pending-label">Platform fee</span>
           <span style={{ color: '#f87171' }}>{fmt(request.platformFee)}</span>
         </div>
         <div className="withdraw-pending-detail-row">
@@ -747,7 +759,7 @@ const AdminWithdraw = () => {
             <span className="admin-kpi-value">{fmt(kpi.availableToWithdraw)}</span>
             {!isSuperAdmin && (
               <span style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.45)', marginTop: '0.15rem' }}>
-                85% of unwithdrawn revenue
+                After applicable platform commission
               </span>
             )}
             {!isSuperAdmin && kpi.availableToWithdraw > 0 && (
@@ -769,7 +781,7 @@ const AdminWithdraw = () => {
                 <span className="admin-kpi-label">Platform Fees Collected</span>
                 <span className="admin-kpi-value">{fmt(kpi.totalFees)}</span>
                 <span style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.45)', marginTop: '0.15rem' }}>
-                  15% of all withdrawals
+                  Includes eligible first-event waivers
                 </span>
               </div>
             </div>
@@ -778,6 +790,7 @@ const AdminWithdraw = () => {
       </div>
 
       {/* Tabs */}
+      <FirstEventWaiverPanel isSuperAdmin={isSuperAdmin}/>
       <div className="withdraw-tabs">
         {isSuperAdmin && (
           <button
@@ -862,7 +875,7 @@ const AdminWithdraw = () => {
                     <th>Event</th>
                     {isSuperAdmin && <th>Admin</th>}
                     <th>Gross</th>
-                    <th>Fee (15%)</th>
+                    <th>Platform fee</th>
                     <th>Net Paid</th>
                     <th>Status</th>
                     <th>Paystack Ref</th>
