@@ -24,7 +24,7 @@ export default function EventCountdown({eventId,title}:{eventId:string;title:str
   <section className="event-plan" aria-label="Event countdown and reminders">
    <div className="event-plan-topbar">
     <span className="event-plan-status"><CircleCheck size={14} aria-hidden="true" />{data?data.status.replaceAll('_',' '):error?'Status unavailable':'Loading status...'}</span>
-    <div className="event-plan-icons"><button type="button" className="event-plan-icon" aria-label="Share event" onClick={()=>void shareEvent({title,url:getEventShareUrl(eventId),imageUrl:getEventCountdownGraphicUrl(eventId),onCopySuccess:()=>setShareMessage('Link copied')}).catch(()=>setShareMessage('Could not share event'))}><Share2 size={20} aria-hidden="true" /></button>{saveControl(true)}</div>
+    <div className="event-plan-icons"><button type="button" className="event-plan-icon" aria-label="Share event" onClick={()=>void shareEvent({title,url:getEventShareUrl(eventId),imageUrl:getEventCountdownGraphicUrl(eventId),onCopySuccess:()=>setShareMessage('Link copied')}).catch(()=>setShareMessage('Could not share event'))}><Share2 size={20} aria-hidden="true" /></button></div>
    </div>
    {shareMessage&&<p className="event-plan-feedback" role="status">{shareMessage}</p>}
    <h2>{data?.next?'The countdown is on!':data?'Event status':'Getting ready...'}</h2>

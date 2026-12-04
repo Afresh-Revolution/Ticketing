@@ -1,0 +1,7 @@
+.growth-operations { padding: clamp(16px, 3vw, 28px); max-width: 1200px; margin: 0 auto; }
+.growth-operations h1 { font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.2; margin: 0 0 .75rem; }
+.growth-operations h2 { font-size: 1.2rem; }
+.growth-operations p { line-height: 1.5; color: #b7c8c0; }
+.growth-operations input:not([type=checkbox]), .growth-operations select, .growth-operations textarea { border: 1px solid #46665d; border-radius: 8px; background: #101f22; color: #f4fff9; min-width: 0; font: inherit; }
+.growth-operations label { min-width: 0; font-size: .95rem; }
+.growth-operations button { align-self: end; background: #12584b; color: white; }

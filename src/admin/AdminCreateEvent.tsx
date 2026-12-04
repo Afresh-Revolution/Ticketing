@@ -1,3 +1,5 @@
+import EventLineupEditor, { type LineupHandle } from './EventLineupEditor';
+import EventMedia from '../components/EventMedia';
 import { useState, useEffect, useRef, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiUrl } from '../api/config';
@@ -93,6 +95,8 @@ type Me = { id: number; role?: string } | null;
 
 const AdminCreateEvent = () => {
   const navigate = useNavigate();
+  const lineupRef = useRef<LineupHandle>(null);
+  const createdEventId = useRef<string | null>(null);
   const [step, setStep] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -379,8 +383,9 @@ const AdminCreateEvent = () => {
         payload.createdBy = createdBy;
       }
 
-      const res = await fetch(apiUrl('/api/events'), {
-        method: 'POST',
+      lineupRef.current?.validate();
+      const res = await fetch(apiUrl(createdEventId.current ? `/api/events/${createdEventId.current}` : '/api/events'), {
+        method: createdEventId.current ? 'PATCH' : 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
@@ -394,7 +399,10 @@ const AdminCreateEvent = () => {
         throw new Error(data.error || 'Failed to create event');
       }
 
-      const eventId = data.id ?? data.event?.id;
+      const eventId = createdEventId.current || data.id || data.event?.id;
+      if (!eventId) throw new Error("Event saved but no ID was returned. Check Events before retrying.");
+      createdEventId.current = String(eventId);
+      await lineupRef.current?.save(String(eventId));
       if (eventId && merchPayload.length > 0) {
         await fetch(apiUrl(`/api/events/${eventId}/merch`), {
           method: 'POST',
@@ -935,7 +943,7 @@ const AdminCreateEvent = () => {
             Event Media
           </h2>
           <p className="admin-input-hint">
-            Upload up to {MAX_EVENT_IMAGES} images. The first image is used as the cover.
+            Upload up to {MAX_EVENT_IMAGES} photos or videos. The first item is used as the cover.
           </p>
           <div className="admin-upload-zone">
             <div className="admin-upload-icon">🖼</div>
@@ -944,7 +952,7 @@ const AdminCreateEvent = () => {
                 ? 'Uploading image...'
                 : formData.imageUrls.length >= MAX_EVENT_IMAGES
                   ? `Maximum of ${MAX_EVENT_IMAGES} images reached`
-                  : `Select an image file (${formData.imageUrls.length}/${MAX_EVENT_IMAGES} uploaded)`}
+                  : `Select a photo or video (${formData.imageUrls.length}/${MAX_EVENT_IMAGES} uploaded)`}
             </p>
             <button
               type="button"
@@ -952,12 +960,12 @@ const AdminCreateEvent = () => {
               disabled={uploadingImage || formData.imageUrls.length >= MAX_EVENT_IMAGES}
               onClick={() => imageInputRef.current?.click()}
             >
-              {uploadingImage ? 'Uploading...' : 'Upload Image'}
+              {uploadingImage ? 'Uploading...' : 'Upload Photo / Video'}
             </button>
             <input
               ref={imageInputRef}
               type="file"
-              accept="image/*"
+              accept="image/*,video/*"
               style={{ display: 'none' }}
               disabled={uploadingImage}
               onChange={(e) => {
@@ -973,7 +981,7 @@ const AdminCreateEvent = () => {
             <div className="admin-event-images-grid">
               {formData.imageUrls.map((url, index) => (
                 <div key={`${url}-${index}`} className="admin-event-image-thumb">
-                  <img src={url} alt={`Event image ${index + 1}`} />
+                  <EventMedia src={url} alt={`Event media ${index + 1}`} />
                   <button
                     type="button"
                     className="admin-event-image-remove"
@@ -1000,6 +1008,8 @@ const AdminCreateEvent = () => {
           )}
           {imageUploadError && <p className="admin-input-hint" style={{ color: '#fca5a5' }}>{imageUploadError}</p>}
         </section>
+
+        <EventLineupEditor ref={lineupRef} />
 
         <EventSponsorsEditor
           sponsors={sponsors}

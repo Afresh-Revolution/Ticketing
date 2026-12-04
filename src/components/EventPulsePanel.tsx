@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { gw } from "../gatewav2/api";
 import "./EventPulsePanel.css";
@@ -13,16 +14,19 @@ type Pulse = {
   polls: Poll[];
 };
 
-export default function EventPulsePanel({ eventId }: { eventId: string }) {
-  const pulseRef = useRef<HTMLElement>(null);
+export default function EventPulsePanel({ eventId, coverImage }: { eventId: string; coverImage?: string }) {
+  const presentationRef = useRef<HTMLDialogElement>(null);
+  const presentationButtonRef = useRef<HTMLButtonElement>(null);
   const [pulse, setPulse] = useState<Pulse | null>(null);
   const [question, setQuestion] = useState("");
   const [announcementTitle, setAnnouncementTitle] = useState("");
   const [announcementBody, setAnnouncementBody] = useState("");
   const [announcementKind, setAnnouncementKind] = useState<"update" | "logistics">("update");
   const [pollQuestion, setPollQuestion] = useState("");
-  const [pollOptionA, setPollOptionA] = useState("");
-  const [pollOptionB, setPollOptionB] = useState("");
+  const [pollOptions, setPollOptions] = useState(["", ""]);
+  const normalizedOptions = pollOptions.map(option => option.trim());
+  const duplicateOptions = new Set(normalizedOptions.map(option => option.toLowerCase())).size !== normalizedOptions.length;
+  const validPoll = pollQuestion.trim().length >= 5 && pollOptions.length >= 2 && pollOptions.length <= 8 && normalizedOptions.every(Boolean) && !duplicateOptions;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [isPresentation, setIsPresentation] = useState(false);
@@ -47,12 +51,15 @@ export default function EventPulsePanel({ eventId }: { eventId: string }) {
   }, [eventId]);
 
   useEffect(() => {
-    const handleFullscreenChange = () => {
-      if (!document.fullscreenElement) setIsPresentation(false);
+    if (!isPresentation) return;
+    presentationRef.current?.showModal();
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+      presentationButtonRef.current?.focus();
     };
-    document.addEventListener("fullscreenchange", handleFullscreenChange);
-    return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
-  }, []);
+  }, [isPresentation]);
 
   async function run(work: () => Promise<void>, success?: string) {
     if (busy) return;
@@ -71,7 +78,7 @@ export default function EventPulsePanel({ eventId }: { eventId: string }) {
 
   const base = `/api/gatewav2/events/${encodeURIComponent(eventId)}/pulse`;
   return (
-    <section ref={pulseRef} className={`event-pulse${isPresentation ? " event-pulse-is-presenting" : ""}`} aria-labelledby="event-pulse-heading">
+    <section className="event-pulse" aria-labelledby="event-pulse-heading">
       <header className="event-pulse-head">
         <div>
           <p className="event-pulse-kicker">LIVE EVENT HUB</p>
@@ -80,15 +87,7 @@ export default function EventPulsePanel({ eventId }: { eventId: string }) {
         <span className={pulse?.event.isLive ? "event-pulse-live" : "event-pulse-updates"} aria-live="polite">
           {pulse?.event.isLive ? "LIVE" : "EVENT UPDATES"}
         </span>
-        <button className="event-pulse-secondary" disabled={!pulse} onClick={() => {
-          setIsPresentation(true);
-          const element = pulseRef.current;
-          if (element?.requestFullscreen) {
-            void element.requestFullscreen().catch((error: unknown) => {
-              setMessage(error instanceof Error ? `Fullscreen unavailable: ${error.message}` : "Fullscreen unavailable; presentation view remains open.");
-            });
-          }
-        }}>Presentation mode</button>
+        <button ref={presentationButtonRef} className="event-pulse-secondary" disabled={!pulse} onClick={() => setIsPresentation(true)} title="Show announcements, poll results and approved questions on a venue screen">Presentation mode</button>
       </header>
       <div className="event-pulse-feed">
         {pulse?.announcements.map((item) => (
@@ -162,21 +161,28 @@ export default function EventPulsePanel({ eventId }: { eventId: string }) {
       </form>
       {pulse?.canManage && <form className="event-pulse-form" onSubmit={(event) => {
         event.preventDefault();
+        if (!validPoll) return;
         void run(async () => {
           await gw(`${base}/polls`, {
             method: "POST",
-            body: JSON.stringify({ question: pollQuestion, options: [pollOptionA, pollOptionB] }),
+            body: JSON.stringify({ question: pollQuestion.trim(), options: normalizedOptions }),
           });
           setPollQuestion("");
-          setPollOptionA("");
-          setPollOptionB("");
+          setPollOptions(["", ""]);
         }, "Audience poll created.");
       }}>
         <h3 className="event-pulse-subheading">Create audience poll</h3>
         <label>Question <input value={pollQuestion} maxLength={240} disabled={busy} onChange={(event) => setPollQuestion(event.target.value)} /></label>
-        <label>Option 1 <input value={pollOptionA} maxLength={160} disabled={busy} onChange={(event) => setPollOptionA(event.target.value)} /></label>
-        <label>Option 2 <input value={pollOptionB} maxLength={160} disabled={busy} onChange={(event) => setPollOptionB(event.target.value)} /></label>
-        <button disabled={busy || pollQuestion.trim().length < 5 || !pollOptionA.trim() || !pollOptionB.trim()}>Create poll</button>
+        <p className="event-pulse-muted">Add 2?8 different answer options.</p>
+        {pollOptions.map((option, index) => <div className="event-pulse-option-row" key={index}>
+          <label>Option {index + 1}<input value={option} required maxLength={160} disabled={busy} onChange={event => setPollOptions(current => current.map((value, i) => i === index ? event.target.value : value))} /></label>
+          {pollOptions.length > 2 && <button type="button" className="event-pulse-secondary" disabled={busy} aria-label={`Remove option ${index + 1}`} onClick={() => setPollOptions(current => current.filter((_, i) => i !== index))}>Remove</button>}
+        </div>)}
+        {duplicateOptions && normalizedOptions.every(Boolean) && <p className="event-pulse-muted" role="status">Each answer option must be different.</p>}
+        <div className="event-pulse-form-actions">
+          <button type="button" className="event-pulse-secondary" disabled={busy || pollOptions.length >= 8} onClick={() => setPollOptions(current => [...current, ""])}>Add option</button>
+          <button disabled={busy || !validPoll}>Create poll</button>
+        </div>
       </form>}
       {pulse?.canManage && <form className="event-pulse-form" onSubmit={(event) => {
         event.preventDefault();
@@ -192,24 +198,25 @@ export default function EventPulsePanel({ eventId }: { eventId: string }) {
         <h3 className="event-pulse-subheading">Organizer update</h3>
         <label>Title <input value={announcementTitle} maxLength={160} disabled={busy} onChange={(event) => setAnnouncementTitle(event.target.value)} /></label>
         <label>Announcement <textarea value={announcementBody} maxLength={2000} disabled={busy} onChange={(event) => setAnnouncementBody(event.target.value)} /></label>
+        <div className="event-pulse-form-actions">
         <button type="button" className="event-pulse-secondary" disabled={busy} onClick={() => setAnnouncementKind((kind) => kind === "update" ? "logistics" : "update")}>
           Type: {announcementKind}
         </button>
         <button disabled={busy || !announcementTitle.trim() || !announcementBody.trim()}>Publish update</button>
+        </div>
       </form>}
       {message && <p className="event-pulse-status" role="status">{message}</p>}
-      {isPresentation && <div className="event-pulse-presentation" role="dialog" aria-modal="true" aria-label="Event Pulse presentation">
-        <button className="event-pulse-secondary event-pulse-exit" onClick={async () => {
-          try {
-            if (document.fullscreenElement) await document.exitFullscreen();
-            setIsPresentation(false);
-          } catch (error) {
-            setMessage(error instanceof Error ? `Could not exit fullscreen: ${error.message}` : "Could not exit fullscreen.");
-          }
-        }}>Exit presentation</button>
+      {isPresentation && createPortal(<dialog ref={presentationRef} className="event-pulse-presentation" aria-label="Event Pulse presentation" onCancel={() => setIsPresentation(false)} onClose={() => setIsPresentation(false)}>
+        <button autoFocus className="event-pulse-secondary event-pulse-exit" onClick={() => setIsPresentation(false)}>Exit presentation</button>
+        <p className="event-pulse-muted">Live display for venue screens: announcements, poll results and approved questions.</p>
         {message && <p className="event-pulse-status" role="alert">{message}</p>}
+        <header className="event-pulse-presentation-header">
+        {coverImage && <img className="event-pulse-presentation-cover" src={coverImage} alt={`${pulse?.event.title || 'Event'} cover`} />}
+        <div>
         <p className="event-pulse-kicker">GATEWAV PULSE · {pulse?.event.isLive ? "LIVE NOW" : "EVENT UPDATES"}</p>
         <h1>{pulse?.event.title || "Event Pulse"}</h1>
+        </div>
+        </header>
         <div className="event-pulse-presentation-grid">
           {pulse?.announcements.map((item) => <article key={item.id}>
             <p className="event-pulse-kicker">{item.kind === "logistics" ? "LOGISTICS" : "ANNOUNCEMENT"}</p>
@@ -227,8 +234,10 @@ export default function EventPulsePanel({ eventId }: { eventId: string }) {
               </div>;
             })}
           </article>)}
+          {pulse?.questions.filter(item => !item.status || item.status === 'approved').map(item => <article key={item.id}><p className="event-pulse-kicker">AUDIENCE QUESTION</p><h2>{item.body}</h2><p>{item.votes} votes</p></article>)}
+          {!pulse?.announcements.length && !pulse?.polls.length && !pulse?.questions.some(item => !item.status || item.status === 'approved') && <article><h2>Waiting for event updates</h2><p>Published announcements, polls and approved questions will appear here automatically.</p></article>}
         </div>
-      </div>}
+      </dialog>, document.body)}
     </section>
   );
 }

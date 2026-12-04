@@ -1,3 +1,4 @@
+import { isVideoUrl, getVideoPosterUrl, getOptimizedVideoUrl } from '../utils/eventMedia';
 import { useEffect, useState } from 'react';
 import { DEFAULT_EVENT_IMAGE } from '../utils/eventImages';
 import './EventCardImageCarousel.css';
@@ -35,7 +36,7 @@ export function EventCardImageCarousel({
   return (
     <div className={`event-card-carousel ${className}`.trim()} aria-hidden={alt ? undefined : true}>
       {slides.map((src, slideIndex) => (
-        <img
+        isVideoUrl(src) ? <video key={`${src}-${slideIndex}`} src={getOptimizedVideoUrl(src)} poster={getVideoPosterUrl(src) || undefined} muted playsInline preload="metadata" aria-label={alt} aria-hidden={slideIndex !== index} className={`event-card-carousel-img ${imageClassName} ${slideIndex === index ? 'is-active' : ''}`.trim()} /> : <img
           key={`${src}-${slideIndex}`}
           src={src}
           alt={slideIndex === index ? alt : ''}

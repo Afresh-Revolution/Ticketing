@@ -1,3 +1,7 @@
+import { isVideoUrl, getVideoPosterUrl } from '../utils/eventMedia';
+import EventMediaCarousel from './EventMediaCarousel';
+import FloatingTicketBar from './FloatingTicketBar';
+import { resolveEventImages } from '../utils/eventImages';
 import { eventAppLink } from '../utils/eventAppLink';
 import EventCountdown from './EventCountdown';
 import EventPulsePanel from './EventPulsePanel';
@@ -57,7 +61,7 @@ interface EventDetail {
   time: string;
   location: string;
   state: string;
-  heroImage: string;
+  media: string[];
   about: string;
   organizer: string;
   sponsors: EventSponsor[];
@@ -217,9 +221,7 @@ const EventDetailPage = () => {
               : "TBD"),
           location: data.location || data.venue || "TBD",
           state: resolveEventState(data),
-          heroImage:
-            data.imageUrl ||
-            "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&q=80",
+          media: resolveEventImages(data.imageUrls, data.imageUrl),
           about: data.description || "No description available.",
           organizer: resolveOrganizerName(data),
           sponsors: mapSponsors(data.sponsors),
@@ -373,31 +375,6 @@ const EventDetailPage = () => {
     <div className="event-detail-page">
       <Navbar />
 
-      <div className="event-detail-hero-wrap">
-        <button
-          type="button"
-          className="event-detail-hero"
-          style={{ backgroundImage: `url(${event.heroImage})` }}
-          onClick={() =>
-            window.open(event.heroImage, "_blank", "noopener,noreferrer")
-          }
-          aria-label="Open full event image"
-        />
-        <div className="event-detail-hero-tags">
-          <span className="event-detail-hero-tag">
-            {event.category.toUpperCase()}
-          </span>
-          {recurrenceLabel && (
-            <span className="event-detail-hero-tag event-detail-hero-tag--recurring">
-              {recurrenceLabel}
-            </span>
-          )}
-          {eventIsPast && (
-            <span className="event-detail-hero-tag event-detail-hero-tag--past">Ended</span>
-          )}
-        </div>
-      </div>
-
       <main className="event-detail-main">
         <button
           type="button"
@@ -431,23 +408,15 @@ const EventDetailPage = () => {
 
         <div className="event-detail-layout">
           <div className="event-detail-poster-col">
-            <button
-              type="button"
-              className="event-detail-poster"
-              onClick={() =>
-                window.open(event.heroImage, "_blank", "noopener,noreferrer")
-              }
-              aria-label="Open full event poster"
-            >
-              <img src={event.heroImage} alt={event.title} />
-            </button>
+            <EventMediaCarousel key={event.id} media={event.media} title={event.title} badges={<>
+              <span className="event-detail-hero-tag">{event.category.toUpperCase()}</span>
+              {recurrenceLabel && <span className="event-detail-hero-tag event-detail-hero-tag--recurring">{recurrenceLabel}</span>}
+              {eventIsPast && <span className="event-detail-hero-tag event-detail-hero-tag--past">Ended</span>}
+            </>} />
           </div>
 
           <div className="event-detail-info-col">
             <div className="event-detail-title-wrap">
-              <span className="event-detail-mini-tag">
-                {event.category.toUpperCase()}
-              </span>
               <h1 className="event-detail-title">{event.title}</h1>
               <WhatsAppDiscoveryButton eventId={id} />
             </div>
@@ -584,11 +553,13 @@ const EventDetailPage = () => {
           {id && (
             <EventCountdown key={id} eventId={id} title={event.title} />
           )}
-          {id && <EventPulsePanel key={`pulse-${id}`} eventId={id} />}
+          {id && <EventPulsePanel key={`pulse-${id}`} eventId={id} coverImage={isVideoUrl(event.media[0]) ? getVideoPosterUrl(event.media[0]) || event.media.find(src => !isVideoUrl(src)) : event.media[0]} />}
           {id && <EventAgendaPanel key={`agenda-${id}`} eventId={id} />}
         </div>
 
         <section
+          id="event-ticket-selection"
+          tabIndex={-1}
           className="event-detail-tickets"
           aria-labelledby="event-detail-tickets-heading"
         >
@@ -737,8 +708,12 @@ const EventDetailPage = () => {
           </div>
         </section>
 
+        {merch.length > 0 && id && (
+          <div className="event-detail-merch-slot">{renderMerchSection()}</div>
+        )}
+
         {!reservationOnly && !eventIsPast && (
-          <div className="event-detail-checkout-bar">
+          <FloatingTicketBar>
             <div className="event-detail-checkout-summary">
               <span className="event-detail-checkout-count">
                 {totalQty} Ticket{totalQty !== 1 ? "s" : ""}
@@ -758,15 +733,23 @@ const EventDetailPage = () => {
                 event.tickets.every((t) => (t.sold ?? 0) >= (t.quantity ?? 0));
               const buttonLabel = allSoldOut
                 ? "Sold Out"
-                : totalPrice === 0
+                : totalQty === 0
+                  ? "Select tickets"
+                  : totalPrice === 0
                   ? "Get"
-                  : "CheckOut";
+                  : "Checkout";
               return (
                 <button
                   type="button"
                   className="event-detail-checkout-btn"
-                  disabled={totalQty === 0 || allSoldOut}
+                  disabled={allSoldOut || event.tickets.length === 0}
                   onClick={() => {
+                    if (totalQty === 0) {
+                      const selection = document.getElementById('event-ticket-selection');
+                      selection?.focus({ preventScroll: true });
+                      selection?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+                      return;
+                    }
                     const items = event.tickets
                       .filter((t) => (quantities[t.id] ?? 0) > 0)
                       .map((t) => ({
@@ -795,12 +778,10 @@ const EventDetailPage = () => {
                 </button>
               );
             })()}
-          </div>
+          </FloatingTicketBar>
         )}
 
-        {merch.length > 0 && id && (
-          <div className="event-detail-merch-slot">{renderMerchSection()}</div>
-        )}
+
       </main>
     </div>
   );

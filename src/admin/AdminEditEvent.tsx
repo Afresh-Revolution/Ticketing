@@ -1,3 +1,5 @@
+import EventLineupEditor, { type LineupHandle } from './EventLineupEditor';
+import EventMedia from '../components/EventMedia';
 import { useState, type FormEvent, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { apiUrl } from '../api/config';
@@ -138,6 +140,7 @@ function poolsToTicketTypes(pools: TicketPool[], eventType: EventFormat) {
 const AdminEditEvent = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const lineupRef = useRef<LineupHandle>(null);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [submitError, setSubmitError] = useState('');
@@ -512,6 +515,7 @@ const AdminEditEvent = () => {
         ...authHeaders(),
       };
 
+      lineupRef.current?.validate();
       const updateAttempts: Array<{ method: 'PATCH' | 'PUT'; path: string }> = [
         // Prefer public/admin-auth events endpoint because it supports full event + ticketTypes updates.
         { method: 'PATCH', path: `/api/events/${id}` },
@@ -561,6 +565,7 @@ const AdminEditEvent = () => {
         }).catch(() => undefined);
       }
 
+      if (id) await lineupRef.current?.save(id);
       const elapsed = Date.now() - submitStartedAt;
       if (elapsed < minSavingMs) {
         await new Promise((resolve) => setTimeout(resolve, minSavingMs - elapsed));
@@ -1087,7 +1092,7 @@ const AdminEditEvent = () => {
         <section className="admin-section">
           <h2 className="admin-section-title">Event Media</h2>
           <p className="admin-input-hint">
-            Upload up to {MAX_EVENT_IMAGES} images. The first image is used as the cover.
+            Upload up to {MAX_EVENT_IMAGES} photos or videos. The first item is used as the cover.
           </p>
           <div className="admin-upload-zone">
             <div className="admin-upload-icon">🖼</div>
@@ -1096,7 +1101,7 @@ const AdminEditEvent = () => {
                 ? 'Uploading image...'
                 : formData.imageUrls.length >= MAX_EVENT_IMAGES
                   ? `Maximum of ${MAX_EVENT_IMAGES} images reached`
-                  : `Select an image file (${formData.imageUrls.length}/${MAX_EVENT_IMAGES} uploaded)`}
+                  : `Select a photo or video (${formData.imageUrls.length}/${MAX_EVENT_IMAGES} uploaded)`}
             </p>
             <button
               type="button"
@@ -1104,12 +1109,12 @@ const AdminEditEvent = () => {
               disabled={uploadingImage || formData.imageUrls.length >= MAX_EVENT_IMAGES}
               onClick={() => imageInputRef.current?.click()}
             >
-              {uploadingImage ? 'Uploading...' : 'Upload Image'}
+              {uploadingImage ? 'Uploading...' : 'Upload Photo / Video'}
             </button>
             <input
               ref={imageInputRef}
               type="file"
-              accept="image/*"
+              accept="image/*,video/*"
               style={{ display: 'none' }}
               disabled={uploadingImage}
               onChange={(e) => {
@@ -1125,7 +1130,7 @@ const AdminEditEvent = () => {
             <div className="admin-event-images-grid">
               {formData.imageUrls.map((url, index) => (
                 <div key={`${url}-${index}`} className="admin-event-image-thumb">
-                  <img src={url} alt={`Event image ${index + 1}`} />
+                  <EventMedia src={url} alt={`Event media ${index + 1}`} />
                   <button
                     type="button"
                     className="admin-event-image-remove"
@@ -1152,6 +1157,8 @@ const AdminEditEvent = () => {
           )}
           {imageUploadError && <p className="admin-input-hint" style={{ color: '#fca5a5' }}>{imageUploadError}</p>}
         </section>
+
+        <EventLineupEditor ref={lineupRef} eventId={id} />
 
         <EventSponsorsEditor
           sponsors={sponsors}
