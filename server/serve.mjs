@@ -35,18 +35,34 @@ http.createServer(async (req, res) => {
     const url = new URL(req.url || '/', webOrigin);
     const ua = String(req.headers['user-agent'] || '');
     const eventMatch = /^\/event\/([^/]+)$/.exec(url.pathname);
-    if (eventMatch && crawlerRe.test(ua)) {
+    if (eventMatch) {
+      res.setHeader('Vary', 'User-Agent');
+      res.setHeader('Cache-Control', 'no-store');
+      if (!crawlerRe.test(ua)) {
+        const target = new URL(webOrigin + '/');
+        const query = new URLSearchParams(url.search);
+        query.set('gw_open_app', '1');
+        target.hash = '/event/' + eventMatch[1] + '?' + query;
+        res.writeHead(302, { Location: target.href });
+        res.end();
+        return;
+      }
       const eventId = decodeURIComponent(eventMatch[1]);
       const target = `${apiOrigin}/api/gatewav2/events/${encodeURIComponent(eventId)}/share`;
-      const upstream = await fetch(target, { headers: { 'User-Agent': ua } });
+      const upstream = await fetch(target, { headers: { 'User-Agent': ua }, redirect: 'manual', signal: AbortSignal.timeout(15000) });
       if (upstream.ok) {
         let html = await upstream.text();
+        html = html.replace(/https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?/g, webOrigin);
         const canonical = `${webOrigin}/event/${encodeURIComponent(eventId)}`;
         html = html.replace(/https:\/\/[^"']+\/api\/gatewav2\/events\/[^"']+\/share/g, canonical);
-        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=120' });
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Vary': 'User-Agent' });
         res.end(html);
         return;
       }
+      // Never let a crawler cache homepage branding for an event URL.
+      res.writeHead(upstream.status === 404 ? 404 : 503, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store', 'Retry-After': '60' });
+      res.end('Event preview unavailable');
+      return;
     }
     const safeRel = path.normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.(\/|\\|$))+/, '');
     let candidate = path.join(distDir, safeRel === '/' ? 'index.html' : safeRel);

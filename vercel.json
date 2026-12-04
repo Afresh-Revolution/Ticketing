@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/event/:id",
-      "destination": "https://ticketing-back.onrender.com/api/gatewav2/events/:id/share"
+      "destination": "https://api.gatewav.com/api/gatewav2/events/:id/share"
     }
   ]
 }

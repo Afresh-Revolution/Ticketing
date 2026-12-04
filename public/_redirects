@@ -1,1 +1,1 @@
-/event/:id https://ticketing-back.onrender.com/api/gatewav2/events/:id/share 200!
+/event/:id https://api.gatewav.com/api/gatewav2/events/:id/share 200!

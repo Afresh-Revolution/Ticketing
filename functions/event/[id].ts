@@ -9,7 +9,7 @@ export async function onRequestGet(context: EventContext): Promise<Response> {
   if (!id) {
     return new Response("Event not found", { status: 404 });
   }
-  const upstream = `https://ticketing-back.onrender.com/api/gatewav2/events/${encodeURIComponent(id)}/share`;
+  const upstream = `https://api.gatewav.com/api/gatewav2/events/${encodeURIComponent(id)}/share`;
   const res = await fetch(upstream, {
     headers: {
       accept: context.request.headers.get("accept") || "text/html",
