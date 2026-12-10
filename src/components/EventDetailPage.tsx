@@ -653,15 +653,11 @@ const EventDetailPage = () => {
                           <span className="event-detail-ticket-badge event-detail-ticket-badge-sold-out">
                             Ended
                           </span>
-                        ) : isSoldOut ? (
-                          <span className="event-detail-ticket-badge event-detail-ticket-badge-sold-out">
-                            Sold Out
-                          </span>
-                        ) : (
+                        ) : !isSoldOut ? (
                           <span className="event-detail-ticket-badge">
                             Available
                           </span>
-                        )}
+                        ) : null}
                       </div>
                       <div className="event-detail-ticket-right">
                         <span className="event-detail-ticket-price">
