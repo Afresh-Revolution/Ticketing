@@ -621,7 +621,7 @@ const EventDetailPage = () => {
                   const qty = quantities[ticket.id] ?? 0;
                   const sold = ticket.sold ?? 0;
                   const total = ticket.quantity ?? 0;
-                  const isSoldOut = total > 0 && sold >= total;
+                  const isSoldOut = total <= 0 || sold >= total;
                   return (
                     <div
                       key={ticket.id}
