@@ -672,7 +672,10 @@ const EventDetailPage = () => {
                               : `₦${Number(ticket.price).toLocaleString()}`}
                         </span>
                         {!eventIsPast && (
-                          <div className="event-detail-qty-controls">
+                          isSoldOut ? (
+                            <span className="event-detail-ticket-badge event-detail-ticket-badge-sold-out">Sold Out</span>
+                          ) : (
+                            <div className="event-detail-qty-controls">
                             <button
                               type="button"
                               className="event-detail-qty-btn"
@@ -698,6 +701,7 @@ const EventDetailPage = () => {
                               +
                             </button>
                           </div>
+                          )
                         )}
                       </div>
                     </div>
